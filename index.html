@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ahorro en pareja</title>
+<meta name="description" content="Registren juntos sus aportes, metas periódicas y acciones, y vean el ahorro total con un pronóstico a 6 meses.">
+<meta name="theme-color" content="#0f1217">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ahorro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<!-- Ingreso -->
+<section class="screen hide" id="s-auth">
+  <form class="card" id="auth">
+    <h1>Ahorro en pareja</h1>
+    <p>Registren juntos sus aportes, metas y acciones, y vean cuánto llevan ahorrado.</p>
+    <label>Email<input id="a-email" type="email" autocomplete="email" required></label>
+    <label>Contraseña<input id="a-pass" type="password" autocomplete="current-password" minlength="6" required></label>
+    <div class="acts"><button class="pri" type="submit" id="a-in">Entrar</button><button type="button" id="a-up">Crear cuenta</button></div>
+    <div class="msg" id="a-msg"></div>
+  </form>
+</section>
+
+<!-- Crear o unirse a un hogar -->
+<section class="screen hide" id="s-home">
+  <div class="card">
+    <h1>Su hogar</h1>
+    <p>Los datos se comparten entre las personas de un mismo hogar.</p>
+    <form id="h-new" class="card">
+      <label>Nombre del hogar<input id="h-name" placeholder="Ej.: Diego y Maru" maxlength="60"></label>
+      <button class="pri" type="submit">Crear hogar</button>
+    </form>
+    <div class="or">o</div>
+    <form id="h-join" class="card">
+      <label>Código de invitación<input id="h-code" placeholder="Ej.: 4F9A21C0" maxlength="12" autocomplete="off"></label>
+      <button type="submit">Unirme</button>
+    </form>
+    <div class="msg" id="h-msg"></div>
+    <button type="button" class="out">Cerrar sesión</button>
+  </div>
+</section>
+
+<!-- App -->
+<div id="s-app" class="hide">
+<section class="band">
+<div class="wrap">
+  <div class="top">
+    <h1 id="hname">Ahorro en pareja</h1>
+    <div class="nav">
+      <button id="prev" aria-label="Mes anterior">‹</button>
+      <b id="mes"></b>
+      <button id="next" aria-label="Mes siguiente">›</button>
+    </div>
+  </div>
+  <div class="hero">
+    <div>
+      <div class="tot">
+        <small>Ahorro total (efectivo + acciones)</small>
+        <strong id="total">—</strong>
+        <span id="totsub"></span>
+      </div>
+      <div id="meters"></div>
+    </div>
+    <div class="chart">
+      <header><b>Ahorro total</b><span>6 meses atrás · 6 meses adelante</span></header>
+      <svg id="fsvg" role="img" aria-label="Ahorro total de los últimos 6 meses y pronóstico de los próximos 6"></svg>
+      <div class="sc" id="sc"></div>
+    </div>
+  </div>
+  <div id="st">Cargando…</div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap two">
+  <div>
+    <h2 id="fh">Registrar movimiento</h2>
+    <form class="f" id="form">
+      <div class="w seg" role="radiogroup" aria-label="Tipo">
+        <label><input type="radio" name="tipo" id="t-aporte" value="aporte" checked>Aporte al ahorro</label>
+        <label><input type="radio" name="tipo" id="t-retiro" value="retiro">Retiro del ahorro</label>
+        <label><input type="radio" name="tipo" id="t-invertir" value="invertir">Pasado a inversiones</label>
+      </div>
+      <label>Monto<input id="monto" inputmode="decimal" placeholder="0" autocomplete="off"></label>
+      <label>Mes al que corresponde<select id="mesm"></select></label>
+      <div class="w chips" id="chips"><button type="button" data-a="50">+50</button><button type="button" data-a="100">+100</button><button type="button" data-a="200">+200</button><button type="button" data-a="500">+500</button><button type="button" data-a="1000">+1000</button><button type="button" data-a="0">Limpiar</button></div>
+      <label class="w">Quién<select id="quien"></select></label>
+      <label class="w">Nota<input id="nota" placeholder="Ej.: sueldo de diciembre" autocomplete="off" maxlength="120"></label>
+      <div class="w acts"><button class="pri" id="save" type="submit">Agregar</button><button type="button" id="cancel" hidden>Cancelar edición</button></div>
+    </form>
+  </div>
+  <div>
+    <h2 id="lh">Movimientos</h2>
+    <div class="sum" id="sum"></div>
+    <table class="stack" id="tbl">
+      <thead><tr><th>Cargado</th><th>Quién</th><th>Tipo</th><th>Monto</th><th>Nota</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="none" id="none" hidden>No hay movimientos este mes.</div>
+  </div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+  <div class="ph">
+    <div>
+      <h2>Cartera de acciones</h2>
+      <p class="pv" id="pv"></p>
+    </div>
+    <button type="button" id="upd" hidden>Actualizar cotizaciones</button>
+  </div>
+  <div class="scroll">
+  <table class="stack" id="ptbl">
+    <thead><tr><th>Ticker</th><th>Acciones hoy</th><th>Última cotización</th><th>Valor hoy</th></tr></thead>
+    <tbody id="prows"></tbody>
+  </table>
+  </div>
+  <div class="none" id="pnone" hidden>Todavía no cargaron acciones. Agreguen cada compra abajo: ticker, cantidad y mes.</div>
+  <div id="pst"></div>
+  <form class="p" id="pform">
+    <h3>Registrar compra</h3>
+    <label>Ticker<input id="p-tk" placeholder="Ej.: YPF, AAPL, VOO" autocomplete="off" maxlength="20"></label>
+    <label>Cantidad de acciones<input id="p-q" inputmode="decimal" placeholder="0"></label>
+    <label>Mes de compra<select id="p-mes"></select></label>
+    <div class="acts"><button class="pri" id="psave" type="submit">Agregar</button></div>
+  </form>
+  <details class="pd"><summary id="lsum">Compras registradas</summary>
+    <table class="stack"><thead><tr><th>Ticker</th><th>Cantidad</th><th>Mes de compra</th><th></th></tr></thead><tbody id="lrows"></tbody></table>
+  </details>
+  <details class="pd"><summary>Cotizaciones guardadas y carga manual</summary>
+    <p class="fnote">Para los meses pasados se usa el cierre de cada mes. Si algún dato está mal, cargalo a mano y reemplaza al anterior.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Ticker</th><th>Mes</th><th>Precio</th><th>Tipo de cambio</th><th>Fecha y fuente</th></tr></thead><tbody id="qrows"></tbody></table></div>
+    <form class="p" id="qform">
+      <label>Ticker<select id="q-tk"></select></label>
+      <label>Mes<select id="q-mes"></select></label>
+      <label>Precio<input id="q-px" inputmode="decimal" placeholder="0"></label>
+      <label>Moneda<select id="q-mon"><option>USD</option><option>EUR</option><option>ARS</option><option>GBP</option></select></label>
+      <label>Tipo de cambio (1 unidad = ? en moneda de la app)<input id="q-fx" inputmode="decimal" placeholder="Si la moneda es otra"></label>
+      <div class="acts"><button id="qsave" type="submit">Guardar cotización</button></div>
+    </form>
+  </details>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+  <h2>Metas</h2>
+  <form class="cfg" id="cfg">
+    <div class="row">
+      <label>Ahorro inicial (lo que ya tenían)<input id="c-saldo" inputmode="decimal" placeholder="0"></label>
+      <label>Moneda<select id="c-cur"><option>EUR</option><option>ARS</option><option>USD</option></select></label>
+    </div>
+    <h3>Aportes periódicos</h3>
+    <div class="plh" aria-hidden="true"><span>Nombre</span><span>Quién</span><span>Monto</span><span>Frecuencia</span><span>En qué meses</span><span></span></div>
+    <div id="plans" class="plans"></div>
+    <div class="acts"><button type="button" id="addp">+ Agregar meta</button><span class="hint" id="psum"></span></div>
+    <h3>Usuarios</h3>
+    <div class="acts"><div id="users" class="users"></div><button type="button" id="addu">+ Agregar</button></div>
+    <p class="hint">Movimientos y metas se asignan a cada usuario o a “En conjunto”. Si quitás a alguien con historial, se conserva.</p>
+    <div class="acts"><button class="pri" id="csave" type="submit">Guardar metas</button></div>
+  </form>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap hogar">
+  <h2>Hogar y cuenta</h2>
+  <div>
+    <p class="hint">Código para que otra persona se una a este hogar desde su cuenta:</p>
+    <div class="acts" style="margin-top:8px"><span class="code" id="icode">—</span><button type="button" id="icopy">Copiar</button><button type="button" id="irot">Cambiar código</button></div>
+  </div>
+  <form class="row" id="kform">
+    <label style="max-width:420px">Clave de Twelve Data (para cotizaciones)<input id="k-key" autocomplete="off" spellcheck="false" placeholder="Pegá tu clave gratuita"></label>
+    <button type="submit">Guardar clave</button>
+  </form>
+  <p class="hint">Se consigue gratis en <a href="https://twelvedata.com/" target="_blank" rel="noopener">twelvedata.com</a>. La ven las personas de este hogar. Sin clave, las cotizaciones se cargan a mano.</p>
+  <div class="acts">
+    <button type="button" id="exp">Descargar copia (JSON)</button>
+    <label class="hint" style="display:flex;align-items:center;gap:8px">Importar copia<input type="file" id="imp" accept="application/json,.json" style="width:auto"></label>
+  </div>
+  <p class="hint" id="who"></p>
+  <div class="acts"><button type="button" class="out">Cerrar sesión</button></div>
+  <div class="msg" id="hmsg"></div>
+</div>
+</section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
