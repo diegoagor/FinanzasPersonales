@@ -240,7 +240,7 @@ async function openHousehold(hid){
   show('s-app');route();
   try{await Promise.all(['households','movs','lotes','cotiz','members'].map(loadTable));loaded=true}
   catch(e){toast('No se pudieron cargar los datos: '+(e.message||e),true);return}
-  render();route();
+  render();route();pkStatus();
   if(chan)sb.removeChannel(chan);
   chan=sb.channel('hogar-'+hid);
   for(const t of['movs','lotes','cotiz'])chan.on('postgres_changes',{event:'*',schema:'public',table:t,filter:'household_id=eq.'+hid},()=>reload(t));
@@ -486,6 +486,26 @@ async function auth(up){
   m.textContent='';
 }
 $('auth').addEventListener('submit',e=>{e.preventDefault();auth(false)});
+const hasPK=!!(window.PublicKeyCredential&&navigator.credentials);
+const pkErr=e=>{const c=e?.code||e?.name||'',m=e?.message||String(e);
+  if(c==='NotAllowedError'||/cancel|not allowed|abort/i.test(m))return 'Se canceló la verificación.';
+  if(c==='passkey_disabled'||/passkey.*disabled/i.test(m))return 'El ingreso con Face ID todavía no está activado en el servidor.';
+  if(c==='webauthn_credential_exists'||/credential.*exists|already registered/i.test(m))return 'Este dispositivo ya tiene Face ID activado.';
+  if(c==='webauthn_credential_not_found')return 'Este dispositivo no tiene Face ID activado para esta app. Entrá con email o Google y activalo en Hogar.';
+  if(c==='too_many_passkeys')return 'Llegaste al máximo de dispositivos con Face ID. Borrá alguno.';
+  return authErr(e)};
+$('a-pk').classList.toggle('hide',!hasPK);
+$('a-pk').onclick=async()=>{const m=$('a-msg');m.className='msg';m.textContent='Esperando Face ID…';
+  try{const{error}=await sb.auth.signInWithPasskey();if(error)throw error;m.textContent=''}catch(e){m.className='msg err';m.textContent=pkErr(e)}};
+$('a-google').onclick=async()=>{const m=$('a-msg');m.className='msg';m.textContent='Abriendo Google…';
+  const{error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
+  if(error){m.className='msg err';m.textContent=/not enabled|unsupported provider/i.test(error.message)?'El ingreso con Google todavía no está activado en el servidor.':authErr(error)}};
+async function pkStatus(){
+  if(!hasPK){$('pk-add').classList.add('hide');$('pk-st').textContent='(este navegador no lo permite)';return}
+  try{const{data,error}=await sb.auth.passkey.list();if(error)throw error;const n=(data||[]).length;$('pk-st').textContent=n?`(${n} ${n===1?'dispositivo':'dispositivos'})`:'(no activado)'}catch(e){$('pk-st').textContent=''}
+}
+$('pk-add').onclick=async()=>{toast('Esperando Face ID…');
+  try{const{error}=await sb.auth.registerPasskey();if(error)throw error;toast('Listo: la próxima vez podés entrar con Face ID o huella.');pkStatus()}catch(e){toast(pkErr(e),true)}};
 $('a-forgot').onclick=async()=>{
   const email=$('a-email').value.trim(),m=$('a-msg');
   if(!email){m.className='msg err';m.textContent='Escribí tu email arriba y volvé a tocar “¿Olvidaste tu contraseña?”.';$('a-email').focus();return}
@@ -526,7 +546,7 @@ const C=window.APP_CONFIG||{};
 if(!window.supabase||!C.supabaseUrl||/TU-PROYECTO/.test(C.supabaseUrl)){
   show('s-auth');$('a-msg').className='msg err';$('a-msg').textContent=!window.supabase?'No se pudo cargar la librería de Supabase. Revisá la conexión.':'Falta configurar Supabase en config.js.';
 }else{
-  sb=window.supabase.createClient(C.supabaseUrl,C.supabaseAnonKey);
+  sb=window.supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{experimental:{passkey:true}}});
   let started=false;
   sb.auth.onAuthStateChange((ev,session)=>{
     user=session?.user||null;

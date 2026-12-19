@@ -158,3 +158,6 @@ details[open]>summary::after{transform:rotate(-90deg)}
 .iam{border-color:var(--acc-b);background:var(--acc-d)}
 .card.hl{border-color:var(--acc-b);background:linear-gradient(180deg,#132033,var(--card) 70%)}
 .acct{border-color:color-mix(in srgb,var(--c,#2B4A72) 60%,transparent)}
+
+.btn.alt{background:#F2F4F7;color:#1A1F27;display:flex;align-items:center;justify-content:center;gap:10px}
+.gmark{width:20px;height:20px;border-radius:50%;background:#fff;border:1px solid #D5DAE1;color:#4285F4;font:700 13px/18px Inter,Arial,sans-serif;text-align:center}
