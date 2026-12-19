@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Ahorro">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 
@@ -65,14 +65,20 @@
 <!-- App -->
 <div id="s-app" class="hide">
   <header class="top"><div>
-    <div style="min-width:0"><small>Hogar</small><h1 id="hname">—</h1></div>
+    <a href="#hogar" class="me" aria-label="Tu cuenta"><span class="av" id="av">·</span><span style="min-width:0"><h1 id="hname">—</h1><small id="hme">—</small></span></a>
     <div class="mnav"><button id="prev" aria-label="Mes anterior">‹</button><b id="mes">—</b><button id="next" aria-label="Mes siguiente">›</button></div>
   </div></header>
 
   <main>
     <!-- Resumen -->
     <section class="tab" id="t-resumen">
-      <div class="card">
+      <div class="card form iam hide" id="iam">
+        <h2 style="font-size:13px">¿Quién sos en este hogar?</h2>
+        <div class="note" style="margin:0">Así tus aportes se cargan a tu nombre por defecto y tu nombre aparece arriba.</div>
+        <div class="who" id="iam-list"></div>
+        <div style="display:flex;gap:8px"><input class="inp" id="iam-new" maxlength="30" placeholder="Otro nombre"><button type="button" class="btn2" id="iam-add" style="height:38px">Soy yo</button></div>
+      </div>
+      <div class="card hl">
         <div class="ch" style="margin:0"><span class="lbl">Ahorro total</span><span id="r-delta"></span></div>
         <div class="big" id="r-total">—</div>
         <div class="trio"><div><small>Efectivo</small><b id="r-cash">—</b></div><div><small>Acciones</small><b id="r-stock">—</b></div><div><small id="r-netl">Neto del mes</small><b id="r-net">—</b></div></div>
@@ -103,7 +109,8 @@
         </div>
         <div class="amt"><input id="monto" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Monto"><span id="cursym">€</span><button type="button" class="btn2 sq" id="mclr" aria-label="Borrar monto">×</button></div>
         <div class="chips" id="chips"><button type="button" class="btn2" data-a="50">+50</button><button type="button" class="btn2" data-a="100">+100</button><button type="button" class="btn2" data-a="200">+200</button><button type="button" class="btn2" data-a="500">+500</button><button type="button" class="btn2" data-a="1000">+1.000</button></div>
-        <div class="grid2"><label class="fl">Mes que cubre<select id="mesm"></select></label><label class="fl">Quién<select id="quien"></select></label></div>
+        <label class="fl">Mes que cubre<select id="mesm"></select></label>
+        <div class="fl">Quién<div class="who" data-for="quien"></div><input type="hidden" id="quien"></div>
         <label class="fl">Nota (opcional)<input id="nota" placeholder="Ej.: sueldo de diciembre" autocomplete="off" maxlength="120"></label>
         <div class="grid2" style="grid-template-columns:minmax(0,1fr) auto"><button class="btn" id="save" type="submit">Guardar aporte</button><button type="button" class="btn danger hide" id="cancel">Cancelar</button></div>
       </form>
@@ -140,7 +147,7 @@
         <div class="ch" style="align-items:center;margin-bottom:6px"><h2 id="lsum">Compras</h2><button type="button" class="btn sm" id="padd">+ Registrar compra</button></div>
         <form class="form sheet hide" id="pform" style="margin:0 0 10px">
           <div class="grid3"><label class="fl">Ticker<input id="p-tk" placeholder="YPF" autocomplete="off" maxlength="20" style="text-transform:uppercase"></label><label class="fl">Acciones<input id="p-q" inputmode="decimal" placeholder="0"></label><label class="fl">Mes<select id="p-mes"></select></label></div>
-          <label class="fl">Quién la hizo<select id="p-who"></select></label>
+          <div class="fl">Quién la hizo<div class="who" data-for="p-who"></div><input type="hidden" id="p-who"></div>
           <button class="btn" id="psave" type="submit">Guardar compra</button>
         </form>
         <div id="lrows"></div>
@@ -173,7 +180,8 @@
         <div class="ch" style="align-items:center;margin-bottom:4px"><h2 id="g-count">Aportes periódicos</h2><button type="button" class="btn sm" id="addp">+ Agregar meta</button></div>
         <form class="form sheet hide" id="gform" style="margin-bottom:8px">
           <label class="fl">Nombre<input id="g-name" maxlength="40" placeholder="Ej.: sueldo, bono, aguinaldo"></label>
-          <div class="grid2"><label class="fl">Quién<select id="g-who"></select></label><label class="fl">Monto<input id="g-amt" inputmode="decimal" placeholder="0"></label></div>
+          <div class="fl">Quién<div class="who" data-for="g-who"></div><input type="hidden" id="g-who"></div>
+          <label class="fl">Monto<input id="g-amt" inputmode="decimal" placeholder="0"></label>
           <div class="grid2"><label class="fl">Frecuencia<select id="g-frec"><option value="diaria">Diaria</option><option value="semanal">Semanal</option><option value="mensual" selected>Mensual</option><option value="trimestral">Trimestral</option><option value="semestral">Semestral</option><option value="anual">Anual</option></select></label><label class="fl" id="g-ancl">En qué meses<select id="g-anc"></select></label></div>
           <div style="display:flex;gap:8px"><button class="btn" type="submit" style="flex:1">Guardar meta</button><button type="button" class="btn danger hide" id="g-del">Borrar</button><button type="button" class="btn2" id="g-cancel" style="height:40px">Cancelar</button></div>
         </form>
@@ -187,6 +195,16 @@
 
     <!-- Hogar -->
     <section class="tab hide" id="t-hogar">
+      <div class="card tight acct">
+        <div class="ch" style="margin-bottom:6px"><h2>Tu cuenta</h2><span id="who">—</span></div>
+        <div class="fl" style="padding-bottom:10px">En este hogar sos<div class="who" data-for="me-who"></div><input type="hidden" id="me-who"></div>
+        <div class="row"><span>Contraseña</span><button type="button" class="lk" id="pw-open" style="font-size:12px;color:var(--acc)">Cambiar ›</button></div>
+        <form class="form sheet hide" id="pwform" style="margin:0 0 10px">
+          <div class="grid2"><label class="fl">Contraseña nueva<input id="pw1" type="password" autocomplete="new-password" minlength="6"></label><label class="fl">Repetila<input id="pw2" type="password" autocomplete="new-password" minlength="6"></label></div>
+          <div style="display:flex;gap:8px"><button class="btn" type="submit" style="flex:1">Guardar contraseña</button><button type="button" class="btn2" id="pw-cancel" style="height:40px">Cancelar</button></div>
+        </form>
+        <div class="row"><span>Sesión</span><button type="button" class="lk out" style="color:var(--neg);font-size:12px">Cerrar sesión</button></div>
+      </div>
       <div class="card form">
         <h2 style="font-size:13px">Invitar al hogar</h2>
         <div style="display:flex;gap:8px;align-items:center"><span class="code" id="icode">—</span><button type="button" class="btn2" id="icopy" style="height:40px">Copiar</button><button type="button" class="btn2" id="irot" style="height:40px">Nuevo</button></div>
@@ -206,15 +224,9 @@
         <div class="note" style="margin:0">Se consigue gratis en <a href="https://twelvedata.com/" target="_blank" rel="noopener">twelvedata.com</a>: 800 consultas por día, acciones de EE. UU. y tipos de cambio. La ven las personas del hogar.</div>
       </form>
       <div class="card tight">
-        <div class="ch" style="margin-bottom:2px"><h2>Datos y cuenta</h2></div>
+        <div class="ch" style="margin-bottom:2px"><h2>Datos</h2></div>
         <div class="row"><span>Descargar copia (JSON)</span><button type="button" class="lk" id="exp" style="font-size:12px;color:var(--acc)">Descargar ›</button></div>
         <label class="row" style="cursor:pointer"><span>Importar copia</span><span class="acc" style="color:var(--acc)">Elegir archivo ›</span><input type="file" id="imp" accept="application/json,.json" class="hide"></label>
-        <div class="row"><span>Contraseña</span><button type="button" class="lk" id="pw-open" style="font-size:12px;color:var(--acc)">Cambiar ›</button></div>
-        <form class="form sheet hide" id="pwform" style="margin:0 0 10px">
-          <div class="grid2"><label class="fl">Contraseña nueva<input id="pw1" type="password" autocomplete="new-password" minlength="6"></label><label class="fl">Repetila<input id="pw2" type="password" autocomplete="new-password" minlength="6"></label></div>
-          <div style="display:flex;gap:8px"><button class="btn" type="submit" style="flex:1">Guardar contraseña</button><button type="button" class="btn2" id="pw-cancel" style="height:40px">Cancelar</button></div>
-        </form>
-        <div class="row"><span id="who">—</span><button type="button" class="lk out" style="color:var(--neg);font-size:12px">Cerrar sesión</button></div>
       </div>
     </section>
   </main>
@@ -231,7 +243,7 @@
 <div id="toast" class="hide" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.js"></script>
-<script src="config.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

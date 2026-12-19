@@ -68,6 +68,15 @@ const invQ=(ym,q)=>movs.filter(x=>x.tipo==='invertir'&&ymOf(x)===ym&&(!q||(x.qui
 const stockC=(ym,q)=>Math.max(0,buyVal(ym,q)-invQ(ym,q));
 const saved=(ym,q)=>(q?netQ(ym,q):net(ym))+stockC(ym,q);
 const PAL=['#5AA9FF','#7B8FB8','#F5A35C','#4CC38A','#C38AE8','#E8C35A','#5AD1D1','#F0726B'];
+// Colores por persona (fijos según el orden de alta) y la persona vinculada a cada cuenta.
+const PPAL=['#5AA9FF','#F5A35C','#4CC38A','#C38AE8','#E8C35A','#5AD1D1'];
+const colorOf=q=>{if(q==='j'||!q)return'#8B95A7';const i=users().findIndex(u=>u.id===q);return PPAL[(i<0?0:i)%PPAL.length]};
+const links=()=>cfg.vinculos&&typeof cfg.vinculos==='object'?cfg.vinculos:{};
+const me=()=>{const v=links()[user?.id];return v&&users().some(u=>u.id===v&&!u.baja)?v:null};
+const tag=q=>`<span class="tag" style="--c:${colorOf(q)}">${esc(who(q))}</span>`;
+function whoChips(id,v,noJ){const h=$(id);h.value=v||'';const box=document.querySelector(`.who[data-for="${id}"]`);if(!box)return;
+  const l=activos().map(u=>u.id);if(v&&v!=='j'&&!l.includes(v))l.push(v);if(!noJ)l.push('j');
+  box.innerHTML=l.map(k=>`<button type="button" role="radio" aria-checked="${k===v}" data-v="${esc(k)}" style="--c:${colorOf(k)}"><i></i>${esc(who(k))}${k===me()&&id!=='me-who'?' <small>vos</small>':''}</button>`).join('')}
 
 /* ---------- avisos y pestañas ---------- */
 let tt=null;
@@ -94,8 +103,12 @@ function render(){
   $('hname').textContent=household?.name||'Ahorro en pareja';
   $('mes').textContent=labS(sel).replace(/ (\d{4})$/,' $1');
   $('cursym').textContent=csym(cur());
-  if(!editing&&document.activeElement!==$('quien'))fillQuien($('quien').value||'j');
-  if(document.activeElement!==$('p-who')){const v=$('p-who').value||'j';$('p-who').innerHTML=qOpts(v);$('p-who').value=v}
+  const mi=me();
+  $('av').textContent=mi?who(mi).trim().charAt(0).toUpperCase():'?';document.querySelector('.me').style.setProperty('--c',colorOf(mi));
+  $('hme').innerHTML=mi?`Sesión de <b>${esc(who(mi))}</b>`:esc(user?.email||'');
+  if(!editing)whoChips('quien',$('quien').value||mi||'j');
+  whoChips('p-who',$('p-who').value||mi||'j');
+  renderIam();
   renderResumen();renderMov();renderCartera();renderMetas();renderHogar();
 }
 
@@ -111,7 +124,7 @@ function renderResumen(){
   const bar=(t,v,g)=>`<div><div class="prog"><span>${esc(t)}</span><span><b>${esc(fmt(Math.max(v,0)))}</b><span class="mut"> / ${g?esc(fmt(g))+' · '+Math.round(Math.max(v,0)/g*100)+'%':'sin meta'}</span></span></div><div class="bar"><i style="width:${g?Math.min(100,Math.max(v,0)/g*100).toFixed(1):0}%"></i></div></div>`;
   const per=[...activos().map(u=>u.id),'j'].map(k=>({k,g:goalOf(sel,k),v:saved(sel,k)})).filter(o=>o.g||o.v);
   $('r-goals').innerHTML=bar(cap(MES[m-1]),nm,gM)+bar(`Trimestre ${MC[q*3]}–${MC[q*3+2]}`,qv,gT)+
-    (per.length?`<div class="duo">${per.map(o=>`<div class="pill"><span>${esc(who(o.k))}</span><b class="${o.g&&o.v>=o.g?'pos':''}">${esc(nf(Math.round(o.v),0))}${o.g?' / '+esc(fmt(o.g)):' '+esc(csym(cur()))}</b></div>`).join('')}</div>`:'');
+    (per.length?`<div class="duo">${per.map(o=>`<div class="pill${o.k===me()?' mine':''}" style="--c:${colorOf(o.k)}"><span>${tag(o.k)}</span><b class="${o.g&&o.v>=o.g?'pos':''}">${esc(nf(Math.round(o.v),0))}${o.g?' / '+esc(fmt(o.g)):' '+esc(csym(cur()))}</b></div>`).join('')}</div>`:'');
   const nx=Array.from({length:6},(_,i)=>addM(CM,i+1)),gv=nx.map(k=>goalOf(k)),mx=Math.max(...gv);
   $('r-next-t').textContent=gv.some(Boolean)?fmt(gv.reduce((a,b)=>a+b,0))+' en 6 meses':'sin metas';
   $('r-next').innerHTML=nx.map((k,i)=>`<div class="${mx>0&&gv[i]===mx&&gv.filter(x=>x===mx).length===1?'hi':''}"><small>${mc(k)}</small><b>${esc(nf(Math.round(gv[i]),0))}</b></div>`).join('');
@@ -124,7 +137,7 @@ function forecast(){
   const past=ms.slice(0,N).map(k=>cashUp(k)+stockAt(k).v);past.push(cash+cart);
   const S=[{p:1,c:'#5AA9FF'},{p:.75,c:'#7B8FB8'},{p:.5,c:'#F5A35C'}].map(s=>{let c=cash;const v=[c+cart];for(let i=1;i<=N;i++){c+=goalOf(ms[N+i])*s.p;v.push(c+cart)}return{...s,v}});
   $('r-range').textContent=`${mc(ms[0])} ${ms[0].slice(2,4)} – ${mc(ms[T])} ${ms[T].slice(2,4)}`;
-  $('r-leg').innerHTML=`<div><small><i style="background:#E7EBF2"></i>Hoy</small><b>${esc(fmt(cash+cart))}</b></div>`+S.map(s=>`<div><small><i style="background:${s.c}"></i>${s.p*100}% · ${mc(ms[T])} ${ms[T].slice(2,4)}</small><b>${esc(fmt(s.v[N]))}</b></div>`).join('');
+  $('r-leg').innerHTML=`<div><small><i style="background:#E7EBF2"></i>Hoy</small><b>${esc(fmt(cash+cart))}</b></div>`+S.map(s=>`<div><small><i style="background:${s.c}"></i>${s.p*100}%</small><b>${esc(fmt(s.v[N]))}</b></div>`).join('');
     const W=svg.clientWidth||326,H=170,pt=8,pb=22;
   const all=[...past,...S.flatMap(s=>s.v)],mn=Math.min(...all),mx=Math.max(...all,mn+1),pad_=(mx-mn)*.08,lo=mn-pad_,hi=mx+pad_;
   const X=i=>6+(W-12)*i/T,Y=v=>pt+(H-pt-pb)*(1-(v-lo)/(hi-lo));
@@ -144,10 +157,10 @@ function renderMov(){
   $('m-title').textContent=cap(lab(sel));
   $('m-net').textContent='Ahorro '+fmtS(nm);$('m-net').className=nm>0?'pos':nm<0?'neg':'mut';
   $('m-sum').textContent=`Aportes ${fmt(sumOf(sel,'aporte'))} · Compras de acciones ${fmt(bv)}${bv&&sc<bv?' ('+fmt(sc)+' nuevo)':''} · Retiros ${fmt(sumOf(sel,'retiro'))}`;
-  const brow=bl.map(l=>{const v=lotVal(l);return `<div class="li"><span class="ic" style="color:var(--acc)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"></path></svg></span><div><div class="t">Compra · ${esc(tkN(l.ticker))} ${esc(nf(num(l.cant),4))} acc.</div><div class="s">${esc(who(l.quien))} · al precio de cierre del mes</div></div><div class="r"><b style="color:var(--acc)">${v==null?'sin precio':'+'+esc(fmt(v))}</b><a class="lk" href="#cartera">Cartera</a></div></div>`}).join('');
+  const brow=bl.map(l=>{const v=lotVal(l);return `<div class="li"><span class="ic" style="color:var(--acc)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"></path></svg></span><div><div class="t">Compra · ${esc(tkN(l.ticker))} ${esc(nf(num(l.cant),4))} acc.</div><div class="s">${tag(l.quien)} · al precio de cierre del mes</div></div><div class="r"><b style="color:var(--acc)">${v==null?'sin precio':'+'+esc(fmt(v))}</b><a class="lk" href="#cartera">Cartera</a></div></div>`}).join('');
   $('rows').innerHTML=(list.length||bl.length)?brow+list.map(x=>{const[ic,c]=ICON[x.tipo]||ICON.aporte,d=x.ts?new Date(x.ts):null;
     return `<div class="li"><span class="ic" style="color:${c}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ic}"></path></svg></span>
-      <div><div class="t">${esc(TIPO[x.tipo]||x.tipo)}${x.nota?' · '+esc(x.nota):''}</div><div class="s">${esc(who(x.quien))}${d?' · cargado '+pad(d.getDate())+'/'+pad(d.getMonth()+1):''}</div></div>
+      <div><div class="t">${esc(TIPO[x.tipo]||x.tipo)}${x.nota?' · '+esc(x.nota):''}</div><div class="s">${tag(x.quien)}${d?' · cargado '+pad(d.getDate())+'/'+pad(d.getMonth()+1):''}</div></div>
       <div class="r"><b style="color:${c}">${x.tipo==='retiro'?'−':x.tipo==='aporte'?'+':''}${esc(fmt(num(x.monto)))}</b><button type="button" class="lk" data-e="${esc(x.id)}">Editar</button><button type="button" class="lk" data-d="${esc(x.id)}">Borrar</button></div></div>`}).join(''):'<div class="empty" style="border-top:1px solid var(--row)">No hay movimientos en este mes.</div>';
   const ms=Array.from({length:6},(_,i)=>addM(sel,-i));
   $('hist').innerHTML=ms.map(k=>{const a=sumOf(k,'aporte'),c=stockC(k),r=sumOf(k,'retiro'),n=a+c-r,g=goalOf(k),on=k===sel;
@@ -173,7 +186,7 @@ function renderCartera(){
   $('c-bars').innerHTML=bm.map((k,i)=>`<div><em>${bv[i]?esc(nf(bv[i]/1000,1))+'k':''}</em><i class="${k===CM?'on':''}" style="height:${bv[i]?Math.max(4,Math.round((bv[i]-bmn)/(bmx-bmn||1)*46)):0}px"></i><small>${mc(k)}</small></div>`).join('');
   const ls=lotes.slice().sort((a,b)=>String(b.mes).localeCompare(a.mes));
   $('lsum').textContent=`Compras · ${ls.length}`;
-  $('lrows').innerHTML=ls.length?ls.map(l=>`<div class="row"><span><b style="font-weight:600">${esc(tkN(l.ticker))}</b><span class="mut"> · ${esc(nf(num(l.cant),4))} acc. · ${esc(who(l.quien))}</span></span><span>${esc(mc(l.mes))} ${esc(String(l.mes).slice(0,4))}<button type="button" class="lk" data-ld="${esc(l.id)}">Borrar</button></span></div>`).join(''):'<div class="empty" style="border-top:1px solid var(--row)">Registrá cada compra con su ticker, cantidad y mes.</div>';
+  $('lrows').innerHTML=ls.length?ls.map(l=>`<div class="row"><span><b style="font-weight:600">${esc(tkN(l.ticker))}</b><span class="mut"> · ${esc(nf(num(l.cant),4))} acc. · </span>${tag(l.quien)}</span><span>${esc(mc(l.mes))} ${esc(String(l.mes).slice(0,4))}<button type="button" class="lk" data-ld="${esc(l.id)}">Borrar</button></span></div>`).join(''):'<div class="empty" style="border-top:1px solid var(--row)">Registrá cada compra con su ticker, cantidad y mes.</div>';
   const qs=[];for(const tk of Object.keys(cot).sort())for(const ym of Object.keys(cot[tk]).sort().reverse())qs.push(cot[tk][ym]);
   $('qrows').innerHTML=qs.map(q=>{const mon=q.mon||cur();return `<tr><td style="font-weight:600">${esc(q.ticker)}</td><td>${esc(mc(q.mes))} ${esc(q.mes.slice(2,4))}</td><td>${esc(nf(num(q.precio)))} ${esc(csym(mon))}</td><td class="mut">${mon===cur()?'—':num(q.fx)>0?esc(nf(num(q.fx),4)):'<span class="neg">falta</span>'}</td><td class="mut">${q.manual?'a mano':esc(q.fuente||'—')}</td></tr>`}).join('')||'<tr><td colspan="5" class="mut">Todavía no hay cotizaciones.</td></tr>';
   const qt=$('q-tk'),qv=qt.value;qt.innerHTML=tks.map(t=>`<option>${esc(t)}</option>`).join('');if(tks.includes(qv))qt.value=qv;
@@ -184,12 +197,12 @@ function renderMetas(){
   $('g-year').textContent=fmt(y);
   $('g-avg').innerHTML=`${esc(fmt(avg))}/mes<br><span class="mut">en promedio</span>`;
   $('g-bars').innerHTML=ks.map((k,i)=>`<div><i class="${gv[i]>=avg*1.5?'on':''}" style="height:${gv[i]?Math.max(3,Math.round(gv[i]/mx*48)):0}px"></i><small>${mc(k)[0]}</small></div>`).join('');
-  const per=[...activos().map(u=>u.id),'j'].map((k,i)=>({k,v:yearOf(null,k),c:PAL[[0,2,1,3,4,5][i%6]]})).filter(o=>o.v>0);
+  const per=[...activos().map(u=>u.id),'j'].map(k=>({k,v:yearOf(null,k),c:colorOf(k)})).filter(o=>o.v>0);
   $('g-split').innerHTML=y?per.map(o=>`<i style="width:${(o.v/y*100).toFixed(1)}%;background:${o.c}"></i>`).join(''):'';
   $('g-leg').innerHTML=per.map(o=>`<span style="--c:${o.c}">${esc(who(o.k))} ${esc(fmt(o.v))}/año</span>`).join('');
   const P=plans();
   $('g-count').textContent=`Aportes periódicos · ${P.length}`;
-  $('plans').innerHTML=P.length?P.map((p,i)=>{const yr=yearOf([p]);return `<button type="button" class="rowb" data-g="${i}"><span><span class="t">${esc(p.nombre||FREQ[p.frec]||'Meta')}</span><br><span class="s">${esc(who(p.quien))} · ${esc(FREQ[p.frec]||p.frec)}${ancText(p)?' · '+esc(ancText(p)):''}</span></span><span class="r"><b>${esc(fmt(num(p.monto)))}</b><small>${esc(fmt(yr))}/año</small></span><i>›</i></button>`}).join(''):'<div class="empty" style="border-top:1px solid var(--row)">Agregá los aportes que piensan hacer: sueldo, bonos, aguinaldo…</div>';
+  $('plans').innerHTML=P.length?P.map((p,i)=>{const yr=yearOf([p]);return `<button type="button" class="rowb" data-g="${i}"><span><span class="t">${esc(p.nombre||FREQ[p.frec]||'Meta')}</span><br><span class="s">${tag(p.quien)} · ${esc(FREQ[p.frec]||p.frec)}${ancText(p)?' · '+esc(ancText(p)):''}</span></span><span class="r"><b>${esc(fmt(num(p.monto)))}</b><small>${esc(fmt(yr))}/año</small></span><i>›</i></button>`}).join(''):'<div class="empty" style="border-top:1px solid var(--row)">Agregá los aportes que piensan hacer: sueldo, bonos, aguinaldo…</div>';
   if(document.activeElement!==$('c-saldo'))$('c-saldo').value=cfg.saldo?nf(num(cfg.saldo),2):'';
   if(document.activeElement!==$('c-cur'))$('c-cur').value=cur();
 }
@@ -198,13 +211,14 @@ let uDirty=false;
 function renderHogar(){
   $('icode').textContent=household?.invite_code||'—';
   $('h-acc').textContent=`Cuentas con acceso · ${members.length}`;
-  $('h-members').innerHTML=members.map(m=>`<div class="row"><span>${m.user_id===user?.id?'Vos <span class="mut">('+esc(user.email)+')</span>':'Otra cuenta'}</span><span>desde ${esc(dm(String(m.created_at).slice(0,10)))}</span></div>`).join('');
+  $('h-members').innerHTML=members.map(m=>{const l=links()[m.user_id];return `<div class="row"><span>${m.user_id===user?.id?'Vos':'Otra cuenta'} · ${l?tag(l):'<span class="mut">sin persona elegida</span>'}</span><span>desde ${esc(dm(String(m.created_at).slice(0,10)))}</span></div>`}).join('');
   if(!uDirty&&!$('users').contains(document.activeElement)){
     $('users').innerHTML=activos().map(u=>{const nm_=plans().filter(p=>p.quien===u.id).length,nv=movs.filter(x=>x.quien===u.id).length;
       return `<div class="row" data-id="${esc(u.id)}"><input class="inp" value="${esc(u.nombre)}" maxlength="30" aria-label="Nombre" style="height:32px;font-size:14px;max-width:170px;padding:0 8px"><span style="display:flex;align-items:center;gap:6px">${nm_} metas · ${nv} mov.<button type="button" class="btn2 sq udel" aria-label="Quitar">×</button></span></div>`}).join('');
   }
   $('k-st').innerHTML=cfg.tdKey?'<span class="pos">● Twelve Data conectado</span>':'<span class="mut">Sin clave: precios a mano</span>';
   $('who').textContent=user?.email||'—';
+  whoChips('me-who',me()||'',true);document.querySelector('.acct').style.setProperty('--c',colorOf(me()));
 }
 
 /* ---------- datos (Supabase) ---------- */
@@ -287,14 +301,30 @@ async function updateQuotes(){
   $('upd').disabled=false;
 }
 
+async function linkMe(id,extraUsers){
+  const v={...links(),[user.id]:id},patch={vinculos:v};if(extraUsers)patch.usuarios=extraUsers;
+  try{await saveCfg(patch);toast(`Listo: tu cuenta quedó como ${who(id)}.`);$('quien').value='';$('p-who').value='';render()}catch(e){toast('No se pudo guardar: '+(e.message||e),true)}
+}
+function renderIam(){
+  const show_=loaded&&!me();$('iam').classList.toggle('hide',!show_);if(!show_)return;
+  const taken=new Set(Object.entries(links()).filter(([u])=>u!==user?.id).map(([,p])=>p));
+  $('iam-list').innerHTML=activos().filter(u=>!taken.has(u.id)).map(u=>`<button type="button" data-iam="${esc(u.id)}" style="--c:${colorOf(u.id)}"><i></i>${esc(u.nombre)}</button>`).join('')||'<span class="note" style="margin:0">Todas las personas ya tienen cuenta: escribí tu nombre.</span>';
+}
+$('iam-list').addEventListener('click',e=>{const b=e.target.closest('[data-iam]');if(b)linkMe(b.dataset.iam)});
+$('iam-add').onclick=()=>{const n=$('iam-new').value.trim();if(!n){toast('Escribí tu nombre.',true);$('iam-new').focus();return}
+  const id='u'+Date.now().toString(36);linkMe(id,[...users(),{id,nombre:n}])};
+document.addEventListener('click',e=>{const b=e.target.closest('.who[data-for] button');if(!b)return;const f=b.closest('.who').dataset.for;
+  if(f==='me-who'){if(b.dataset.v!==me())linkMe(b.dataset.v);return}
+  whoChips(f,b.dataset.v,false)});
+
 /* ---------- eventos: movimientos ---------- */
 const monthOpts=(from,to)=>{const o=[];for(let i=from;i>=to;i--){const k=addM(CM,i);o.push(`<option value="${k}">${labS(k)}</option>`)}return o.join('')};
 $('mesm').innerHTML=monthOpts(3,-24);$('mesm').value=sel;
 $('p-mes').innerHTML=monthOpts(0,-180);$('q-mes').innerHTML=monthOpts(0,-24);
 const saveLabel=()=>{if(!editing)$('save').textContent='Guardar '+({aporte:'aporte',retiro:'retiro',invertir:'pase a inversiones'}[document.querySelector('input[name=tipo]:checked').value])};
 document.querySelectorAll('input[name=tipo]').forEach(r=>r.addEventListener('change',saveLabel));
-function resetForm(){editing=null;$('monto').value='';$('nota').value='';$('cancel').classList.add('hide');$('fh').textContent='Nuevo movimiento';saveLabel()}
-const fillQuien=v=>{$('quien').innerHTML=qOpts(v);$('quien').value=v};
+function resetForm(){editing=null;$('monto').value='';$('nota').value='';whoChips('quien',me()||'j');$('cancel').classList.add('hide');$('fh').textContent='Nuevo movimiento';saveLabel()}
+const fillQuien=v=>whoChips('quien',v);
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)$('monto').value=nf(num($('monto').value)+ +b.dataset.a,2)});
 $('mclr').onclick=()=>{$('monto').value='';$('monto').focus()};
 const go=k=>{sel=k;if(!editing&&[...$('mesm').options].some(o=>o.value===k))$('mesm').value=k;render()};
@@ -368,7 +398,7 @@ $('upd').onclick=updateQuotes;
 function ancOpts(f,v){const l=ANC[f];$('g-ancl').classList.toggle('hide',!l);$('g-anc').innerHTML=(l||[]).map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join('');if(l)$('g-anc').value=String(v||STEP[f])}
 function openGoal(i){
   gEdit=i;const p=i==null?{nombre:'',quien:'j',monto:'',frec:'mensual'}:plans()[i];
-  $('g-name').value=p.nombre||'';$('g-who').innerHTML=qOpts(p.quien||'j');$('g-who').value=p.quien||'j';
+  $('g-name').value=p.nombre||'';whoChips('g-who',i==null?(me()||'j'):(p.quien||'j'));
   $('g-amt').value=num(p.monto)?nf(num(p.monto),2):'';$('g-frec').value=FREQ[p.frec]?p.frec:'mensual';ancOpts($('g-frec').value,p.ancla);
   $('g-del').classList.toggle('hide',i==null);$('gform').classList.remove('hide');$('g-name').focus();
 }

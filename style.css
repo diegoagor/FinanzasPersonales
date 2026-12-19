@@ -140,3 +140,21 @@ details[open]>summary::after{transform:rotate(-90deg)}
 .msg.err{color:var(--neg)}
 .or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12px}
 .or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+
+/* Personas */
+.me{display:flex;align-items:center;gap:10px;min-width:0;color:inherit}
+.av{width:34px;height:34px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#0A0D12;background:var(--c,#8B95A7)}
+.me small{display:block;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me small b{color:var(--c,var(--ink));font-weight:600}
+.who{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.who button{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line2);background:var(--card2);color:var(--ink2);font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+.who button i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.who button small{font-size:11px;color:var(--mut)}
+.who button[aria-checked=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 20%,var(--card2));color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--c) inset}
+.tag{display:inline-flex;align-items:center;gap:4px;color:var(--ink2)}
+.tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
+.pill{border:1px solid color-mix(in srgb,var(--c,#1E2531) 45%,transparent)}
+.pill.mine{background:color-mix(in srgb,var(--c) 14%,var(--card2))}
+.iam{border-color:var(--acc-b);background:var(--acc-d)}
+.card.hl{border-color:var(--acc-b);background:linear-gradient(180deg,#132033,var(--card) 70%)}
+.acct{border-color:color-mix(in srgb,var(--c,#2B4A72) 60%,transparent)}
