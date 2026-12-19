@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ahorro en pareja</title>
 <meta name="description" content="Registren juntos sus aportes, metas periódicas y acciones, y vean el ahorro total con un pronóstico a 6 meses.">
-<meta name="theme-color" content="#0f1217">
+<meta name="theme-color" content="#0A0D12">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -13,188 +13,202 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Ahorro">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 
 <!-- Ingreso -->
 <section class="screen hide" id="s-auth">
-  <form class="card" id="auth">
+  <form class="auth" id="auth">
     <h1>Ahorro en pareja</h1>
     <p>Registren juntos sus aportes, metas y acciones, y vean cuánto llevan ahorrado.</p>
-    <label>Email<input id="a-email" type="email" autocomplete="email" required></label>
-    <label>Contraseña<input id="a-pass" type="password" autocomplete="current-password" minlength="6" required></label>
-    <div class="acts"><button class="pri" type="submit" id="a-in">Entrar</button><button type="button" id="a-up">Crear cuenta</button></div>
+    <label class="fl">Email<input id="a-email" type="email" autocomplete="email" required></label>
+    <label class="fl">Contraseña<input id="a-pass" type="password" autocomplete="current-password" minlength="6" required></label>
+    <div class="grid2"><button class="btn" type="submit">Entrar</button><button class="btn ghost" type="button" id="a-up" style="height:40px;justify-content:center">Crear cuenta</button></div>
     <div class="msg" id="a-msg"></div>
   </form>
 </section>
 
 <!-- Crear o unirse a un hogar -->
 <section class="screen hide" id="s-home">
-  <div class="card">
+  <div class="auth">
     <h1>Su hogar</h1>
     <p>Los datos se comparten entre las personas de un mismo hogar.</p>
-    <form id="h-new" class="card">
-      <label>Nombre del hogar<input id="h-name" placeholder="Ej.: Diego y Maru" maxlength="60"></label>
-      <button class="pri" type="submit">Crear hogar</button>
+    <form id="h-new" class="form card">
+      <label class="fl">Nombre del hogar<input id="h-name" placeholder="Ej.: Diego y Maru" maxlength="60"></label>
+      <button class="btn" type="submit">Crear hogar</button>
     </form>
     <div class="or">o</div>
-    <form id="h-join" class="card">
-      <label>Código de invitación<input id="h-code" placeholder="Ej.: 4F9A21C0" maxlength="12" autocomplete="off"></label>
-      <button type="submit">Unirme</button>
+    <form id="h-join" class="form card">
+      <label class="fl">Código de invitación<input id="h-code" placeholder="Ej.: 4F9A21C0" maxlength="12" autocomplete="off"></label>
+      <button class="btn ghost" type="submit" style="justify-content:center">Unirme</button>
     </form>
     <div class="msg" id="h-msg"></div>
-    <button type="button" class="out">Cerrar sesión</button>
+    <button type="button" class="btn danger out">Cerrar sesión</button>
   </div>
 </section>
 
 <!-- App -->
 <div id="s-app" class="hide">
-<section class="band">
-<div class="wrap">
-  <div class="top">
-    <h1 id="hname">Ahorro en pareja</h1>
-    <div class="nav">
-      <button id="prev" aria-label="Mes anterior">‹</button>
-      <b id="mes"></b>
-      <button id="next" aria-label="Mes siguiente">›</button>
-    </div>
-  </div>
-  <div class="hero">
-    <div>
-      <div class="tot">
-        <small>Ahorro total (efectivo + acciones)</small>
-        <strong id="total">—</strong>
-        <span id="totsub"></span>
+  <header class="top"><div>
+    <div style="min-width:0"><small>Hogar</small><h1 id="hname">—</h1></div>
+    <div class="mnav"><button id="prev" aria-label="Mes anterior">‹</button><b id="mes">—</b><button id="next" aria-label="Mes siguiente">›</button></div>
+  </div></header>
+
+  <main>
+    <!-- Resumen -->
+    <section class="tab" id="t-resumen">
+      <div class="card">
+        <div class="ch" style="margin:0"><span class="lbl">Ahorro total</span><span id="r-delta"></span></div>
+        <div class="big" id="r-total">—</div>
+        <div class="trio"><div><small>Efectivo</small><b id="r-cash">—</b></div><div><small>Acciones</small><b id="r-stock">—</b></div><div><small id="r-netl">Neto del mes</small><b id="r-net">—</b></div></div>
       </div>
-      <div id="meters"></div>
-    </div>
-    <div class="chart">
-      <header><b>Ahorro total</b><span>6 meses atrás · 6 meses adelante</span></header>
-      <svg id="fsvg" role="img" aria-label="Ahorro total de los últimos 6 meses y pronóstico de los próximos 6"></svg>
-      <div class="sc" id="sc"></div>
-    </div>
-  </div>
-  <div id="st">Cargando…</div>
-</div>
-</section>
-
-<section class="band alt">
-<div class="wrap two">
-  <div>
-    <h2 id="fh">Registrar movimiento</h2>
-    <form class="f" id="form">
-      <div class="w seg" role="radiogroup" aria-label="Tipo">
-        <label><input type="radio" name="tipo" id="t-aporte" value="aporte" checked>Aporte al ahorro</label>
-        <label><input type="radio" name="tipo" id="t-retiro" value="retiro">Retiro del ahorro</label>
-        <label><input type="radio" name="tipo" id="t-invertir" value="invertir">Pasado a inversiones</label>
+      <div class="card">
+        <div class="ch" style="margin-bottom:6px"><h2>Evolución y pronóstico</h2><span id="r-range"></span></div>
+        <svg id="fsvg" role="img" aria-label="Ahorro total de los últimos 6 meses y pronóstico de los próximos 6"></svg>
+        <div class="leg" id="r-leg"></div>
       </div>
-      <label>Monto<input id="monto" inputmode="decimal" placeholder="0" autocomplete="off"></label>
-      <label>Mes al que corresponde<select id="mesm"></select></label>
-      <div class="w chips" id="chips"><button type="button" data-a="50">+50</button><button type="button" data-a="100">+100</button><button type="button" data-a="200">+200</button><button type="button" data-a="500">+500</button><button type="button" data-a="1000">+1000</button><button type="button" data-a="0">Limpiar</button></div>
-      <label class="w">Quién<select id="quien"></select></label>
-      <label class="w">Nota<input id="nota" placeholder="Ej.: sueldo de diciembre" autocomplete="off" maxlength="120"></label>
-      <div class="w acts"><button class="pri" id="save" type="submit">Agregar</button><button type="button" id="cancel" hidden>Cancelar edición</button></div>
-    </form>
-  </div>
-  <div>
-    <h2 id="lh">Movimientos</h2>
-    <div class="sum" id="sum"></div>
-    <table class="stack" id="tbl">
-      <thead><tr><th>Cargado</th><th>Quién</th><th>Tipo</th><th>Monto</th><th>Nota</th><th></th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-    <div class="none" id="none" hidden>No hay movimientos este mes.</div>
-  </div>
-</div>
-</section>
+      <div class="card">
+        <div class="ch"><h2>Metas</h2><a href="#metas" style="font-size:11.5px">Editar</a></div>
+        <div style="display:flex;flex-direction:column;gap:9px" id="r-goals"></div>
+      </div>
+      <div class="card">
+        <div class="ch"><h2>Próximos aportes según metas</h2><span id="r-next-t"></span></div>
+        <div class="tiles" id="r-next"></div>
+      </div>
+    </section>
 
-<section class="band">
-<div class="wrap">
-  <div class="ph">
-    <div>
-      <h2>Cartera de acciones</h2>
-      <p class="pv" id="pv"></p>
-    </div>
-    <button type="button" id="upd" hidden>Actualizar cotizaciones</button>
-  </div>
-  <div class="scroll">
-  <table class="stack" id="ptbl">
-    <thead><tr><th>Ticker</th><th>Acciones hoy</th><th>Última cotización</th><th>Valor hoy</th></tr></thead>
-    <tbody id="prows"></tbody>
-  </table>
-  </div>
-  <div class="none" id="pnone" hidden>Todavía no cargaron acciones. Agreguen cada compra abajo: ticker, cantidad y mes.</div>
-  <div id="pst"></div>
-  <form class="p" id="pform">
-    <h3>Registrar compra</h3>
-    <label>Ticker<input id="p-tk" placeholder="Ej.: YPF, AAPL, VOO" autocomplete="off" maxlength="20"></label>
-    <label>Cantidad de acciones<input id="p-q" inputmode="decimal" placeholder="0"></label>
-    <label>Mes de compra<select id="p-mes"></select></label>
-    <div class="acts"><button class="pri" id="psave" type="submit">Agregar</button></div>
-  </form>
-  <details class="pd"><summary id="lsum">Compras registradas</summary>
-    <table class="stack"><thead><tr><th>Ticker</th><th>Cantidad</th><th>Mes de compra</th><th></th></tr></thead><tbody id="lrows"></tbody></table>
-  </details>
-  <details class="pd"><summary>Cotizaciones guardadas y carga manual</summary>
-    <p class="fnote">Para los meses pasados se usa el cierre de cada mes. Si algún dato está mal, cargalo a mano y reemplaza al anterior.</p>
-    <div class="scroll"><table class="stack"><thead><tr><th>Ticker</th><th>Mes</th><th>Precio</th><th>Tipo de cambio</th><th>Fecha y fuente</th></tr></thead><tbody id="qrows"></tbody></table></div>
-    <form class="p" id="qform">
-      <label>Ticker<select id="q-tk"></select></label>
-      <label>Mes<select id="q-mes"></select></label>
-      <label>Precio<input id="q-px" inputmode="decimal" placeholder="0"></label>
-      <label>Moneda<select id="q-mon"><option>USD</option><option>EUR</option><option>ARS</option><option>GBP</option></select></label>
-      <label>Tipo de cambio (1 unidad = ? en moneda de la app)<input id="q-fx" inputmode="decimal" placeholder="Si la moneda es otra"></label>
-      <div class="acts"><button id="qsave" type="submit">Guardar cotización</button></div>
-    </form>
-  </details>
-</div>
-</section>
+    <!-- Movimientos -->
+    <section class="tab hide" id="t-movimientos">
+      <form class="card form" id="form">
+        <h2 style="font-size:13px" id="fh">Nuevo movimiento</h2>
+        <div class="seg" role="radiogroup" aria-label="Tipo">
+          <label><input type="radio" name="tipo" id="t-aporte" value="aporte" checked><span>Aporte</span></label>
+          <label><input type="radio" name="tipo" id="t-retiro" value="retiro"><span>Retiro</span></label>
+          <label><input type="radio" name="tipo" id="t-invertir" value="invertir"><span>A inversiones</span></label>
+        </div>
+        <div class="amt"><input id="monto" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Monto"><span id="cursym">€</span><button type="button" class="btn2 sq" id="mclr" aria-label="Borrar monto">×</button></div>
+        <div class="chips" id="chips"><button type="button" class="btn2" data-a="50">+50</button><button type="button" class="btn2" data-a="100">+100</button><button type="button" class="btn2" data-a="200">+200</button><button type="button" class="btn2" data-a="500">+500</button><button type="button" class="btn2" data-a="1000">+1.000</button></div>
+        <div class="grid2"><label class="fl">Mes que cubre<select id="mesm"></select></label><label class="fl">Quién<select id="quien"></select></label></div>
+        <label class="fl">Nota (opcional)<input id="nota" placeholder="Ej.: sueldo de diciembre" autocomplete="off" maxlength="120"></label>
+        <div class="grid2" style="grid-template-columns:minmax(0,1fr) auto"><button class="btn" id="save" type="submit">Guardar aporte</button><button type="button" class="btn danger hide" id="cancel">Cancelar</button></div>
+      </form>
+      <div class="card tight">
+        <div class="ch" style="margin-bottom:0"><h2 id="m-title">—</h2><b id="m-net" style="font-size:12px"></b></div>
+        <div class="s mut" style="font-size:11px;margin:1px 0 4px" id="m-sum"></div>
+        <div id="rows"></div>
+      </div>
+      <div class="card">
+        <div class="ch" style="margin-bottom:6px"><h2>Últimos meses</h2><span>hasta el mes elegido</span></div>
+        <table><thead><tr><th>Mes</th><th>Aportes</th><th>Retiros</th><th>Neto</th><th>Meta</th><th>%</th></tr></thead><tbody id="hist"></tbody></table>
+      </div>
+    </section>
 
-<section class="band">
-<div class="wrap">
-  <h2>Metas</h2>
-  <form class="cfg" id="cfg">
-    <div class="row">
-      <label>Ahorro inicial (lo que ya tenían)<input id="c-saldo" inputmode="decimal" placeholder="0"></label>
-      <label>Moneda<select id="c-cur"><option>EUR</option><option>ARS</option><option>USD</option></select></label>
-    </div>
-    <h3>Aportes periódicos</h3>
-    <div class="plh" aria-hidden="true"><span>Nombre</span><span>Quién</span><span>Monto</span><span>Frecuencia</span><span>En qué meses</span><span></span></div>
-    <div id="plans" class="plans"></div>
-    <div class="acts"><button type="button" id="addp">+ Agregar meta</button><span class="hint" id="psum"></span></div>
-    <h3>Usuarios</h3>
-    <div class="acts"><div id="users" class="users"></div><button type="button" id="addu">+ Agregar</button></div>
-    <p class="hint">Movimientos y metas se asignan a cada usuario o a “En conjunto”. Si quitás a alguien con historial, se conserva.</p>
-    <div class="acts"><button class="pri" id="csave" type="submit">Guardar metas</button></div>
-  </form>
-</div>
-</section>
+    <!-- Cartera -->
+    <section class="tab hide" id="t-cartera">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+          <div><div class="lbl">Valor de la cartera</div><div class="big s" id="c-total">—</div><div style="font-size:11.5px" id="c-delta"></div></div>
+          <button type="button" class="btn ghost" id="upd"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"></path></svg>Actualizar</button>
+        </div>
+        <div class="alloc" id="c-alloc"></div>
+        <div class="alegend" id="c-leg"></div>
+      </div>
+      <div class="card" id="c-tcard">
+        <table><thead><tr><th>Ticker</th><th>Acc.</th><th>Precio</th><th>Valor</th><th>Mes</th></tr></thead><tbody id="prows"></tbody></table>
+        <div class="note" id="c-fx"></div>
+      </div>
+      <div class="card" id="c-vcard">
+        <div class="ch"><h2>Valor al cierre de cada mes</h2></div>
+        <div class="vbars" id="c-bars"></div>
+      </div>
+      <div class="card tight">
+        <div class="ch" style="align-items:center;margin-bottom:6px"><h2 id="lsum">Compras</h2><button type="button" class="btn sm" id="padd">+ Registrar compra</button></div>
+        <form class="form sheet hide" id="pform" style="margin:0 0 10px">
+          <div class="grid3"><label class="fl">Ticker<input id="p-tk" placeholder="YPF" autocomplete="off" maxlength="20" style="text-transform:uppercase"></label><label class="fl">Acciones<input id="p-q" inputmode="decimal" placeholder="0"></label><label class="fl">Mes<select id="p-mes"></select></label></div>
+          <button class="btn" id="psave" type="submit">Guardar compra</button>
+        </form>
+        <div id="lrows"></div>
+      </div>
+      <div class="card">
+        <details><summary>Cotizaciones guardadas y carga manual</summary>
+          <p class="note" style="margin:6px 0 4px">Para los meses pasados se usa el cierre de cada mes. Un precio cargado a mano reemplaza al anterior y no se pisa al actualizar.</p>
+          <div style="overflow-x:auto"><table><thead><tr><th>Ticker</th><th>Mes</th><th>Precio</th><th>Cambio</th><th>Fuente</th></tr></thead><tbody id="qrows"></tbody></table></div>
+          <form class="form sheet" id="qform">
+            <div class="grid3"><label class="fl">Ticker<select id="q-tk"></select></label><label class="fl">Mes<select id="q-mes"></select></label><label class="fl">Precio<input id="q-px" inputmode="decimal" placeholder="0"></label></div>
+            <div class="grid2"><label class="fl">Moneda<select id="q-mon"><option>USD</option><option>EUR</option><option>ARS</option><option>GBP</option></select></label><label class="fl" id="q-fxl">Tipo de cambio<input id="q-fx" inputmode="decimal" placeholder="1 unidad = ? €"></label></div>
+            <button class="btn" type="submit">Guardar cotización</button>
+          </form>
+        </details>
+      </div>
+    </section>
 
-<section class="band alt">
-<div class="wrap hogar">
-  <h2>Hogar y cuenta</h2>
-  <div>
-    <p class="hint">Código para que otra persona se una a este hogar desde su cuenta:</p>
-    <div class="acts" style="margin-top:8px"><span class="code" id="icode">—</span><button type="button" id="icopy">Copiar</button><button type="button" id="irot">Cambiar código</button></div>
-  </div>
-  <form class="row" id="kform">
-    <label style="max-width:420px">Clave de Twelve Data (para cotizaciones)<input id="k-key" autocomplete="off" spellcheck="false" placeholder="Pegá tu clave gratuita"></label>
-    <button type="submit">Guardar clave</button>
-  </form>
-  <p class="hint">Se consigue gratis en <a href="https://twelvedata.com/" target="_blank" rel="noopener">twelvedata.com</a>. La ven las personas de este hogar. Sin clave, las cotizaciones se cargan a mano.</p>
-  <div class="acts">
-    <button type="button" id="exp">Descargar copia (JSON)</button>
-    <label class="hint" style="display:flex;align-items:center;gap:8px">Importar copia<input type="file" id="imp" accept="application/json,.json" style="width:auto"></label>
-  </div>
-  <p class="hint" id="who"></p>
-  <div class="acts"><button type="button" class="out">Cerrar sesión</button></div>
-  <div class="msg" id="hmsg"></div>
+    <!-- Metas -->
+    <section class="tab hide" id="t-metas">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:10px">
+          <div><div class="lbl">Metas de aporte · próximos 12 meses</div><div class="big s" id="g-year">—</div></div>
+          <div style="text-align:right;font-size:11.5px;color:var(--ink2)" id="g-avg"></div>
+        </div>
+        <div class="vbars" id="g-bars" style="height:64px;gap:4px"></div>
+        <div class="alloc" id="g-split" style="height:6px"></div>
+        <div class="alegend" id="g-leg" style="justify-content:space-between"></div>
+      </div>
+      <div class="card tight">
+        <div class="ch" style="align-items:center;margin-bottom:4px"><h2 id="g-count">Aportes periódicos</h2><button type="button" class="btn sm" id="addp">+ Agregar meta</button></div>
+        <form class="form sheet hide" id="gform" style="margin-bottom:8px">
+          <label class="fl">Nombre<input id="g-name" maxlength="40" placeholder="Ej.: sueldo, bono, aguinaldo"></label>
+          <div class="grid2"><label class="fl">Quién<select id="g-who"></select></label><label class="fl">Monto<input id="g-amt" inputmode="decimal" placeholder="0"></label></div>
+          <div class="grid2"><label class="fl">Frecuencia<select id="g-frec"><option value="diaria">Diaria</option><option value="semanal">Semanal</option><option value="mensual" selected>Mensual</option><option value="trimestral">Trimestral</option><option value="semestral">Semestral</option><option value="anual">Anual</option></select></label><label class="fl" id="g-ancl">En qué meses<select id="g-anc"></select></label></div>
+          <div style="display:flex;gap:8px"><button class="btn" type="submit" style="flex:1">Guardar meta</button><button type="button" class="btn danger hide" id="g-del">Borrar</button><button type="button" class="btn2" id="g-cancel" style="height:40px">Cancelar</button></div>
+        </form>
+        <div id="plans"></div>
+      </div>
+      <form class="card grid2" id="cfg">
+        <label class="fl">Ahorro inicial<input id="c-saldo" inputmode="decimal" placeholder="0"></label>
+        <label class="fl">Moneda<select id="c-cur"><option value="EUR">EUR (€)</option><option value="USD">USD ($)</option><option value="ARS">ARS ($)</option></select></label>
+      </form>
+    </section>
+
+    <!-- Hogar -->
+    <section class="tab hide" id="t-hogar">
+      <div class="card form">
+        <h2 style="font-size:13px">Invitar al hogar</h2>
+        <div style="display:flex;gap:8px;align-items:center"><span class="code" id="icode">—</span><button type="button" class="btn2" id="icopy" style="height:40px">Copiar</button><button type="button" class="btn2" id="irot" style="height:40px">Nuevo</button></div>
+        <div class="note" style="margin:0">La otra persona crea su cuenta, elige “Unirme” y pega este código.</div>
+      </div>
+      <div class="card tight"><div class="ch" style="margin-bottom:2px"><h2 id="h-acc">Cuentas con acceso</h2></div><div id="h-members"></div></div>
+      <div class="card tight">
+        <div class="ch" style="align-items:center;margin-bottom:4px"><h2>Personas que aportan</h2><button type="button" class="btn2" id="addu" style="height:28px">+ Agregar</button></div>
+        <div id="users"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--row);font-size:12.5px"><span>En conjunto</span><span class="mut" style="font-size:12px">siempre disponible</span></div>
+        <div style="padding:2px 0 10px"><button type="button" class="btn sm hide" id="usave">Guardar nombres</button></div>
+      </div>
+      <form class="card form" id="kform">
+        <div class="ch" style="margin:0"><h2>Cotizaciones</h2><span id="k-st"></span></div>
+        <div style="display:flex;gap:8px"><input class="inp" id="k-key" type="password" autocomplete="off" spellcheck="false" placeholder="Clave gratuita de Twelve Data"><button type="submit" class="btn2" style="height:38px">Guardar</button></div>
+        <div class="note" style="margin:0">Se consigue gratis en <a href="https://twelvedata.com/" target="_blank" rel="noopener">twelvedata.com</a>: 800 consultas por día, acciones de EE. UU. y tipos de cambio. La ven las personas del hogar.</div>
+      </form>
+      <div class="card tight">
+        <div class="ch" style="margin-bottom:2px"><h2>Datos y cuenta</h2></div>
+        <div class="row"><span>Descargar copia (JSON)</span><button type="button" class="lk" id="exp" style="font-size:12px;color:var(--acc)">Descargar ›</button></div>
+        <label class="row" style="cursor:pointer"><span>Importar copia</span><span class="acc" style="color:var(--acc)">Elegir archivo ›</span><input type="file" id="imp" accept="application/json,.json" class="hide"></label>
+        <div class="row"><span id="who">—</span><button type="button" class="lk out" style="color:var(--neg);font-size:12px">Cerrar sesión</button></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs" aria-label="Secciones"><div>
+    <a href="#resumen" data-t="resumen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>Resumen</a>
+    <a href="#movimientos" data-t="movimientos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"></path></svg>Movimientos</a>
+    <a href="#cartera" data-t="cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"></path></svg>Cartera</a>
+    <a href="#metas" data-t="metas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>Metas</a>
+    <a href="#hogar" data-t="hogar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>Hogar</a>
+  </div></nav>
 </div>
-</section>
-</div>
+
+<div id="toast" class="hide" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
