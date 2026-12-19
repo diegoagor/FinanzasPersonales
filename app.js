@@ -421,12 +421,19 @@ document.querySelectorAll('.out').forEach(b=>b.onclick=async()=>{await sb.auth.s
 new ResizeObserver(()=>forecast()).observe($('fsvg'));
 
 /* ---------- ingreso ---------- */
+const authErr=e=>{const c=e?.code||'',m=e?.message||String(e);
+  if(c==='over_email_send_rate_limit'||/rate limit/i.test(m))return 'Se alcanzó el límite de emails del servicio gratuito de Supabase (2 por hora). Probá de nuevo en una hora.';
+  if(c==='email_address_not_authorized'||/not authorized/i.test(m))return 'Supabase todavía no puede mandar emails a esa dirección. Hay que configurar el envío de emails del proyecto.';
+  if(c==='email_not_confirmed'||/not confirmed/i.test(m))return 'Falta confirmar el email: revisá tu bandeja de entrada (y spam).';
+  if(c==='user_already_exists'||/already registered/i.test(m))return 'Ya existe una cuenta con ese email. Tocá “Entrar”.';
+  if(m==='Invalid login credentials')return 'Email o contraseña incorrectos.';
+  return m};
 async function auth(up){
   const email=$('a-email').value.trim(),password=$('a-pass').value,m=$('a-msg');
   if(!email||password.length<6){m.className='msg err';m.textContent='Poné tu email y una contraseña de al menos 6 caracteres.';return}
   m.className='msg';m.textContent=up?'Creando cuenta…':'Entrando…';
   const{data,error}=up?await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}}):await sb.auth.signInWithPassword({email,password});
-  if(error){m.className='msg err';m.textContent=error.message==='Invalid login credentials'?'Email o contraseña incorrectos.':error.message;return}
+  if(error){m.className='msg err';m.textContent=authErr(error);return}
   if(up&&!data.session){m.textContent='Listo. Te mandamos un email para confirmar la cuenta; después volvé y entrá.';return}
   m.textContent='';
 }
@@ -436,7 +443,7 @@ $('a-forgot').onclick=async()=>{
   if(!email){m.className='msg err';m.textContent='Escribí tu email arriba y volvé a tocar “¿Olvidaste tu contraseña?”.';$('a-email').focus();return}
   m.className='msg';m.textContent='Enviando…';
   const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
-  if(error){m.className='msg err';m.textContent=error.message;return}
+  if(error){m.className='msg err';m.textContent=authErr(error);return}
   m.textContent='Si ese email tiene cuenta, te llegó un enlace para elegir una contraseña nueva. Abrilo desde este mismo dispositivo.';
 };
 const pwCheck=(a,b)=>a.length<6?'La contraseña tiene que tener al menos 6 caracteres.':a!==b?'Las dos contraseñas no coinciden.':'';
