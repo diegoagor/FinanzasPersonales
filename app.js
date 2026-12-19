@@ -405,6 +405,13 @@ $('usave').onclick=async()=>{
 };
 $('kform').addEventListener('submit',async e=>{e.preventDefault();try{await saveCfg({tdKey:$('k-key').value.trim()});$('k-key').value='';toast('Clave guardada.');render()}catch(err){toast('No se pudo guardar la clave: '+(err.message||err),true)}});
 $('icopy').onclick=async()=>{try{await navigator.clipboard.writeText(household.invite_code);toast('Código copiado.')}catch(e){toast('No se pudo copiar; anotalo a mano.',true)}};
+const inviteUrl=()=>location.origin+location.pathname+'?unirme='+encodeURIComponent(household.invite_code);
+$('ishare').onclick=async()=>{
+  if(!household?.invite_code)return;
+  const url=inviteUrl(),text=`Sumate a nuestro ahorro en pareja. Abrí el enlace, creá tu cuenta y tocá “Unirme” (código ${household.invite_code}).`;
+  if(navigator.share){try{await navigator.share({title:'Ahorro en pareja',text,url});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text+' '+url);toast('Invitación copiada: pegala en WhatsApp o donde quieras.')}catch(e){toast('No se pudo compartir; copiá el código a mano.',true)}
+};
 $('irot').onclick=async()=>{const{data,error}=await sb.rpc('rotate_invite',{p_household:HID});if(error)toast('No se pudo cambiar: '+error.message,true);else{household.invite_code=data;render();toast('Código nuevo. El anterior ya no sirve.')}};
 $('exp').onclick=()=>{
   const{tdKey,...conf}=cfg;
@@ -478,9 +485,12 @@ $('pwform').addEventListener('submit',async e=>{
 });
 $('a-up').onclick=()=>auth(true);
 $('h-new').addEventListener('submit',async e=>{e.preventDefault();const{data,error}=await sb.rpc('create_household',{p_name:$('h-name').value});if(error){$('h-msg').textContent='Error: '+error.message;return}openHousehold(data)});
-$('h-join').addEventListener('submit',async e=>{e.preventDefault();const{data,error}=await sb.rpc('join_household',{p_code:$('h-code').value});if(error){$('h-msg').textContent=error.message.includes('inválido')?'Ese código no existe.':'Error: '+error.message;return}openHousehold(data)});
+$('h-join').addEventListener('submit',async e=>{e.preventDefault();const{data,error}=await sb.rpc('join_household',{p_code:$('h-code').value});if(error){$('h-msg').textContent=error.message.includes('inválido')?'Ese código no existe.':'Error: '+error.message;return}try{localStorage.removeItem('unirme')}catch(e){}openHousehold(data)});
 
 /* ---------- arranque ---------- */
+{const c=new URLSearchParams(location.search).get('unirme');if(c){try{localStorage.setItem('unirme',c.toUpperCase().slice(0,12))}catch(e){}history.replaceState(null,'',location.pathname+location.hash)}
+ let pc=null;try{pc=localStorage.getItem('unirme')}catch(e){}
+ if(pc){$('h-code').value=pc;$('a-msg').textContent='Te invitaron a un hogar: creá tu cuenta o entrá, y después tocá “Unirme”.'}}
 saveLabel();fxl();
 const C=window.APP_CONFIG||{};
 if(!window.supabase||!C.supabaseUrl||/TU-PROYECTO/.test(C.supabaseUrl)){
