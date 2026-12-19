@@ -26,7 +26,20 @@
     <label class="fl">Email<input id="a-email" type="email" autocomplete="email" required></label>
     <label class="fl">Contraseña<input id="a-pass" type="password" autocomplete="current-password" minlength="6" required></label>
     <div class="grid2"><button class="btn" type="submit">Entrar</button><button class="btn ghost" type="button" id="a-up" style="height:40px;justify-content:center">Crear cuenta</button></div>
+    <button type="button" class="lk" id="a-forgot" style="align-self:flex-start;padding:0;font-size:12.5px;color:var(--acc)">¿Olvidaste tu contraseña?</button>
     <div class="msg" id="a-msg"></div>
+  </form>
+</section>
+
+<!-- Nueva contraseña (al volver del email de recuperación) -->
+<section class="screen hide" id="s-reset">
+  <form class="auth" id="reset">
+    <h1>Nueva contraseña</h1>
+    <p>Elegí una contraseña nueva para tu cuenta.</p>
+    <label class="fl">Contraseña nueva<input id="r-pass" type="password" autocomplete="new-password" minlength="6" required></label>
+    <label class="fl">Repetila<input id="r-pass2" type="password" autocomplete="new-password" minlength="6" required></label>
+    <button class="btn" type="submit">Guardar contraseña</button>
+    <div class="msg" id="r-msg"></div>
   </form>
 </section>
 
@@ -194,6 +207,11 @@
         <div class="ch" style="margin-bottom:2px"><h2>Datos y cuenta</h2></div>
         <div class="row"><span>Descargar copia (JSON)</span><button type="button" class="lk" id="exp" style="font-size:12px;color:var(--acc)">Descargar ›</button></div>
         <label class="row" style="cursor:pointer"><span>Importar copia</span><span class="acc" style="color:var(--acc)">Elegir archivo ›</span><input type="file" id="imp" accept="application/json,.json" class="hide"></label>
+        <div class="row"><span>Contraseña</span><button type="button" class="lk" id="pw-open" style="font-size:12px;color:var(--acc)">Cambiar ›</button></div>
+        <form class="form sheet hide" id="pwform" style="margin:0 0 10px">
+          <div class="grid2"><label class="fl">Contraseña nueva<input id="pw1" type="password" autocomplete="new-password" minlength="6"></label><label class="fl">Repetila<input id="pw2" type="password" autocomplete="new-password" minlength="6"></label></div>
+          <div style="display:flex;gap:8px"><button class="btn" type="submit" style="flex:1">Guardar contraseña</button><button type="button" class="btn2" id="pw-cancel" style="height:40px">Cancelar</button></div>
+        </form>
         <div class="row"><span id="who">—</span><button type="button" class="lk out" style="color:var(--neg);font-size:12px">Cerrar sesión</button></div>
       </div>
     </section>

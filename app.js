@@ -14,7 +14,7 @@ const num=v=>{if(typeof v==='number')return isFinite(v)?v:0;const n=parseFloat(S
 const apiNum=v=>{const n=typeof v==='number'?v:parseFloat(String(v??''));return isFinite(n)?n:0};
 const cap=s=>s.replace(/^./,c=>c.toUpperCase());
 
-let sb=null,user=null,HID=null,household=null,chan=null;
+let sb=null,user=null,HID=null,household=null,chan=null,recovering=/type=recovery/.test(location.hash);
 let cfg={},movs=[],lotes=[],cot={},members=[],loaded=false,editing=null,undo=null,sel=CM,gEdit=null;
 
 /* ---------- dominio ---------- */
@@ -69,7 +69,7 @@ function toast(msg,err,btn){
   if(btn){const b=document.createElement('button');b.type='button';b.textContent=btn.t;b.onclick=()=>{t.classList.add('hide');btn.f()};t.append(b)}
   tt=setTimeout(()=>t.classList.add('hide'),btn?8000:err?6000:3000);
 }
-function show(id){for(const s of['s-auth','s-home','s-app'])$(s).classList.toggle('hide',s!==id)}
+function show(id){for(const s of['s-auth','s-home','s-app','s-reset'])$(s).classList.toggle('hide',s!==id)}
 const TABS=['resumen','movimientos','cartera','metas','hogar'];
 function route(){
   const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'resumen';
@@ -431,6 +431,33 @@ async function auth(up){
   m.textContent='';
 }
 $('auth').addEventListener('submit',e=>{e.preventDefault();auth(false)});
+$('a-forgot').onclick=async()=>{
+  const email=$('a-email').value.trim(),m=$('a-msg');
+  if(!email){m.className='msg err';m.textContent='Escribí tu email arriba y volvé a tocar “¿Olvidaste tu contraseña?”.';$('a-email').focus();return}
+  m.className='msg';m.textContent='Enviando…';
+  const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  if(error){m.className='msg err';m.textContent=error.message;return}
+  m.textContent='Si ese email tiene cuenta, te llegó un enlace para elegir una contraseña nueva. Abrilo desde este mismo dispositivo.';
+};
+const pwCheck=(a,b)=>a.length<6?'La contraseña tiene que tener al menos 6 caracteres.':a!==b?'Las dos contraseñas no coinciden.':'';
+$('reset').addEventListener('submit',async e=>{
+  e.preventDefault();const a=$('r-pass').value,b=$('r-pass2').value,m=$('r-msg'),bad=pwCheck(a,b);
+  if(bad){m.className='msg err';m.textContent=bad;return}
+  m.className='msg';m.textContent='Guardando…';
+  const{error}=await sb.auth.updateUser({password:a});
+  if(error){m.className='msg err';m.textContent=error.message;return}
+  recovering=false;$('r-pass').value='';$('r-pass2').value='';m.textContent='';
+  history.replaceState(null,'',location.pathname);afterLogin();setTimeout(()=>toast('Contraseña actualizada.'),300);
+});
+$('pw-open').onclick=()=>{$('pwform').classList.toggle('hide');if(!$('pwform').classList.contains('hide'))$('pw1').focus()};
+$('pw-cancel').onclick=()=>{$('pwform').classList.add('hide');$('pw1').value='';$('pw2').value=''};
+$('pwform').addEventListener('submit',async e=>{
+  e.preventDefault();const a=$('pw1').value,b=$('pw2').value,bad=pwCheck(a,b);
+  if(bad){toast(bad,true);return}
+  const{error}=await sb.auth.updateUser({password:a});
+  if(error){toast(/reauth|recent/i.test(error.message)?'Por seguridad, cerrá sesión, volvé a entrar y probá de nuevo.':'No se pudo cambiar: '+error.message,true);return}
+  $('pw1').value='';$('pw2').value='';$('pwform').classList.add('hide');toast('Contraseña actualizada.');
+});
 $('a-up').onclick=()=>auth(true);
 $('h-new').addEventListener('submit',async e=>{e.preventDefault();const{data,error}=await sb.rpc('create_household',{p_name:$('h-name').value});if(error){$('h-msg').textContent='Error: '+error.message;return}openHousehold(data)});
 $('h-join').addEventListener('submit',async e=>{e.preventDefault();const{data,error}=await sb.rpc('join_household',{p_code:$('h-code').value});if(error){$('h-msg').textContent=error.message.includes('inválido')?'Ese código no existe.':'Error: '+error.message;return}openHousehold(data)});
@@ -445,6 +472,8 @@ if(!window.supabase||!C.supabaseUrl||/TU-PROYECTO/.test(C.supabaseUrl)){
   let started=false;
   sb.auth.onAuthStateChange((ev,session)=>{
     user=session?.user||null;
+    if(ev==='PASSWORD_RECOVERY'){recovering=true;show('s-reset');return}
+    if(recovering){if(user)show('s-reset');else{recovering=false;show('s-auth');$('a-msg').className='msg err';$('a-msg').textContent='El enlace para recuperar la contraseña venció o ya se usó. Pedí uno nuevo.'}return}
     if(!user){started=false;show('s-auth');return}
     if(!started){started=true;setTimeout(afterLogin,0)}
   });
