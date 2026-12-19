@@ -100,7 +100,7 @@ addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 /* ---------- render ---------- */
 function render(){
   if(!loaded)return;
-  $('hname').textContent=household?.name||'Ahorro en pareja';
+  $('hname').textContent=household?.name||'2+2';
   $('mes').textContent=labS(sel).replace(/ (\d{4})$/,' $1');
   $('cursym').textContent=csym(cur());
   const mi=me();
@@ -438,8 +438,8 @@ $('icopy').onclick=async()=>{try{await navigator.clipboard.writeText(household.i
 const inviteUrl=()=>location.origin+location.pathname+'?unirme='+encodeURIComponent(household.invite_code);
 $('ishare').onclick=async()=>{
   if(!household?.invite_code)return;
-  const url=inviteUrl(),text=`Sumate a nuestro ahorro en pareja. Abrí el enlace, creá tu cuenta y tocá “Unirme” (código ${household.invite_code}).`;
-  if(navigator.share){try{await navigator.share({title:'Ahorro en pareja',text,url});return}catch(e){if(e.name==='AbortError')return}}
+  const url=inviteUrl(),text=`Sumate a nuestro ahorro en 2+2. Abrí el enlace, creá tu cuenta y tocá “Unirme” (código ${household.invite_code}).`;
+  if(navigator.share){try{await navigator.share({title:'2+2',text,url});return}catch(e){if(e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(text+' '+url);toast('Invitación copiada: pegala en WhatsApp o donde quieras.')}catch(e){toast('No se pudo compartir; copiá el código a mano.',true)}
 };
 $('irot').onclick=async()=>{const{data,error}=await sb.rpc('rotate_invite',{p_household:HID});if(error)toast('No se pudo cambiar: '+error.message,true);else{household.invite_code=data;render();toast('Código nuevo. El anterior ya no sirve.')}};

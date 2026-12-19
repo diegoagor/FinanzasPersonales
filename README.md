@@ -1,4 +1,4 @@
-# Ahorro en pareja
+# 2+2
 
 App web instalable (PWA) para llevar el ahorro de un hogar: aportes y retiros por mes, metas periódicas (diarias, mensuales, trimestrales, bonos anuales…), cartera de acciones valuada al cierre de cada mes y un gráfico del ahorro total con pronóstico a 6 meses.
 
