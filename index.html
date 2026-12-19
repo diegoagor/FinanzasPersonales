@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Ahorro">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
@@ -114,7 +114,7 @@
       </div>
       <div class="card">
         <div class="ch" style="margin-bottom:6px"><h2>Últimos meses</h2><span>hasta el mes elegido</span></div>
-        <table><thead><tr><th>Mes</th><th>Aportes</th><th>Retiros</th><th>Neto</th><th>Meta</th><th>%</th></tr></thead><tbody id="hist"></tbody></table>
+        <table><thead><tr><th>Mes</th><th>Aportes</th><th>Acciones</th><th>Retiros</th><th>Ahorro</th><th>Meta</th><th>%</th></tr></thead><tbody id="hist"></tbody></table>
       </div>
     </section>
 
@@ -140,6 +140,7 @@
         <div class="ch" style="align-items:center;margin-bottom:6px"><h2 id="lsum">Compras</h2><button type="button" class="btn sm" id="padd">+ Registrar compra</button></div>
         <form class="form sheet hide" id="pform" style="margin:0 0 10px">
           <div class="grid3"><label class="fl">Ticker<input id="p-tk" placeholder="YPF" autocomplete="off" maxlength="20" style="text-transform:uppercase"></label><label class="fl">Acciones<input id="p-q" inputmode="decimal" placeholder="0"></label><label class="fl">Mes<select id="p-mes"></select></label></div>
+          <label class="fl">Quién la hizo<select id="p-who"></select></label>
           <button class="btn" id="psave" type="submit">Guardar compra</button>
         </form>
         <div id="lrows"></div>
@@ -229,7 +230,7 @@
 <div id="toast" class="hide" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.js"></script>
-<script src="config.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="config.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

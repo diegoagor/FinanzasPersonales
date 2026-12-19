@@ -39,6 +39,7 @@ create table if not exists public.lotes (
   ticker text not null,
   cant numeric not null check (cant > 0),
   mes text not null check (mes ~ '^\d{4}-\d{2}$'),
+  quien text not null default 'j',
   created_at timestamptz not null default now()
 );
 
