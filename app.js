@@ -119,20 +119,20 @@ function renderResumen(){
 
 function forecast(){
   const svg=$('fsvg');if(!svg||!loaded||$('t-resumen').classList.contains('hide'))return;
-  const cash=cashUp('9999-12'),cart=cartera(),N=6,T=12;
+  const cash=cashUp('9999-12'),cart=cartera(),N=12,T=24;
   const ms=Array.from({length:T+1},(_,i)=>addM(CM,i-N));
   const past=ms.slice(0,N).map(k=>cashUp(k)+stockAt(k).v);past.push(cash+cart);
   const S=[{p:1,c:'#5AA9FF'},{p:.75,c:'#7B8FB8'},{p:.5,c:'#F5A35C'}].map(s=>{let c=cash;const v=[c+cart];for(let i=1;i<=N;i++){c+=goalOf(ms[N+i])*s.p;v.push(c+cart)}return{...s,v}});
   $('r-range').textContent=`${mc(ms[0])} ${ms[0].slice(2,4)} – ${mc(ms[T])} ${ms[T].slice(2,4)}`;
-  $('r-leg').innerHTML=`<div><small><i style="background:#E7EBF2"></i>Hoy</small><b>${esc(fmt(cash+cart))}</b></div>`+S.map(s=>`<div><small><i style="background:${s.c}"></i>${s.p*100}%</small><b>${esc(fmt(s.v[N]))}</b></div>`).join('');
-  const W=svg.clientWidth||326,H=148,pt=8,pb=22;
+  $('r-leg').innerHTML=`<div><small><i style="background:#E7EBF2"></i>Hoy</small><b>${esc(fmt(cash+cart))}</b></div>`+S.map(s=>`<div><small><i style="background:${s.c}"></i>${s.p*100}% · ${mc(ms[T])} ${ms[T].slice(2,4)}</small><b>${esc(fmt(s.v[N]))}</b></div>`).join('');
+    const W=svg.clientWidth||326,H=170,pt=8,pb=22;
   const all=[...past,...S.flatMap(s=>s.v)],mn=Math.min(...all),mx=Math.max(...all,mn+1),pad_=(mx-mn)*.08,lo=mn-pad_,hi=mx+pad_;
   const X=i=>6+(W-12)*i/T,Y=v=>pt+(H-pt-pb)*(1-(v-lo)/(hi-lo));
   const k=v=>Math.abs(v)>=1e6?nf(v/1e6,1)+'M':Math.abs(v)>=1e3?nf(Math.round(v/1e3),0)+'k':nf(Math.round(v),0);
   let g=`<rect x="${X(N)}" y="${pt}" width="${X(T)-X(N)+6}" height="${H-pt-pb}" fill="#161B25"></rect>`;
   [.2,.5,.8].forEach(f=>{const v=lo+(hi-lo)*f,y=Y(v);g+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#1E2531"></line><text x="2" y="${y-3}">${esc(k(v))}</text>`});
   g+=`<line x1="${X(N)}" x2="${X(N)}" y1="${pt}" y2="${H-pb}" stroke="#3A4456" stroke-dasharray="3 3"></line><text x="${X(N)+4}" y="${pt+11}" style="fill:#8B95A7">hoy</text>`;
-  ms.forEach((m_,i)=>{if(i%3===0)g+=`<text x="${X(i)}" y="${H-6}" text-anchor="${i===0?'start':i===T?'end':'middle'}">${mc(m_)}</text>`});
+  ms.forEach((m_,i)=>{if(i%6===0)g+=`<text x="${X(i)}" y="${H-6}" text-anchor="${i===0?'start':i===T?'end':'middle'}">${mc(m_)} ${m_.slice(2,4)}</text>`});
   S.slice().reverse().forEach(s=>{g+=`<polyline fill="none" stroke="${s.c}" stroke-width="2" stroke-dasharray="5 4" points="${s.v.map((v,i)=>X(N+i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"></polyline><circle cx="${X(T)}" cy="${Y(s.v[N])}" r="3" fill="${s.c}"></circle>`});
   g+=`<polyline fill="none" stroke="#E7EBF2" stroke-width="2.5" points="${past.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"></polyline><circle cx="${X(N)}" cy="${Y(past[N])}" r="3.5" fill="#E7EBF2"></circle>`;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
