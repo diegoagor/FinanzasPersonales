@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="2+2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
 
@@ -76,6 +76,7 @@
   <main>
     <!-- Resumen -->
     <section class="tab" id="t-resumen">
+      <div class="vseg hide" id="vseg" role="tablist" aria-label="Qué ahorros ver"><button type="button" data-v="">Pareja</button><button type="button" data-v="yo" id="vyo">Míos</button></div>
       <div class="card form iam hide" id="iam">
         <h2 style="font-size:13px">¿Quién sos en este hogar?</h2>
         <div class="note" style="margin:0">Así tus aportes se cargan a tu nombre por defecto y tu nombre aparece arriba.</div>
@@ -154,7 +155,7 @@
         <form class="form sheet hide" id="pform" style="margin:0 0 10px">
           <div class="grid3"><label class="fl">Ticker<input id="p-tk" placeholder="YPF" autocomplete="off" maxlength="20" style="text-transform:uppercase"></label><label class="fl">Acciones<input id="p-q" inputmode="decimal" placeholder="0"></label><label class="fl">Mes<select id="p-mes"></select></label></div>
           <div class="fl">Quién la hizo<div class="who" data-for="p-who"></div><input type="hidden" id="p-who"></div>
-          <button class="btn" id="psave" type="submit">Guardar compra</button>
+          <div style="display:flex;gap:8px"><button class="btn" id="psave" type="submit" style="flex:1">Guardar compra</button><button class="btn alt hide" id="pcancel" type="button">Cancelar</button></div>
         </form>
         <div id="lrows"></div>
       </div>
@@ -250,7 +251,7 @@
 <div id="toast" class="hide" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.js"></script>
-<script src="config.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="config.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

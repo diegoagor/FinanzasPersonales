@@ -34,23 +34,27 @@ const users=()=>Array.isArray(cfg.usuarios)&&cfg.usuarios.length?cfg.usuarios:[{
 const activos=()=>users().filter(u=>!u.baja);
 const who=q=>q==='j'||!q?'En conjunto':(users().find(u=>u.id===q)?.nombre||'Usuario quitado');
 const qOpts=v=>{const l=activos().map(u=>[u.id,u.nombre]);if(v&&v!=='j'&&!l.some(x=>x[0]===v))l.push([v,who(v)]);l.push(['j','En conjunto']);return l.map(([k,t])=>`<option value="${esc(k)}"${v===k?' selected':''}>${esc(t)}</option>`).join('')};
-const sumOf=(ym,t)=>movs.filter(x=>x.tipo===t&&(!ym||ymOf(x)===ym)).reduce((a,x)=>a+num(x.monto),0);
+/* Vista: la pareja (todo) o solo yo (lo mío + mi parte de lo cargado en conjunto y del saldo inicial). */
+let vista=null;
+const W=q=>{if(!vista)return 1;q=q||'j';if(q===vista)return 1;if(q==='j')return 1/Math.max(1,activos().length);return 0};
+const visible=q=>!vista||(q||'j')===vista||(q||'j')==='j';
+const sumOf=(ym,t)=>movs.filter(x=>x.tipo===t&&(!ym||ymOf(x)===ym)).reduce((a,x)=>a+num(x.monto)*W(x.quien),0);
 const net=ym=>sumOf(ym,'aporte')-sumOf(ym,'retiro');
 const netQ=(ym,q)=>movs.filter(x=>ymOf(x)===ym&&(x.quien||'j')===q).reduce((a,x)=>a+(x.tipo==='aporte'?num(x.monto):x.tipo==='retiro'?-num(x.monto):0),0);
-const cashUp=ym=>num(cfg.saldo)+movs.filter(x=>ymOf(x)<=ym).reduce((a,x)=>a+(x.tipo==='aporte'?num(x.monto):x.tipo==='retiro'||x.tipo==='invertir'?-num(x.monto):0),0);
+const cashUp=ym=>num(cfg.saldo)*W('j')+movs.filter(x=>ymOf(x)<=ym).reduce((a,x)=>a+(x.tipo==='aporte'?num(x.monto):x.tipo==='retiro'||x.tipo==='invertir'?-num(x.monto):0)*W(x.quien),0);
 const FREQ={diaria:'Diaria',semanal:'Semanal',mensual:'Mensual',trimestral:'Trimestral',semestral:'Semestral',anual:'Anual'};
 const STEP={trimestral:3,semestral:6,anual:12};
 const ANC={trimestral:[[1,'ene, abr, jul y oct'],[2,'feb, may, ago y nov'],[3,'mar, jun, sep y dic']],semestral:[1,2,3,4,5,6].map(i=>[i,MC[i-1]+' y '+MC[i+5]]),anual:MES.map((n,i)=>[i+1,n])};
 const ancText=p=>{const l=ANC[p.frec];if(!l)return'';const a=+p.ancla||STEP[p.frec];return(l.find(x=>x[0]===a)||l[l.length-1])[1]};
 const plans=()=>Array.isArray(cfg.planes)?cfg.planes:[];
 const planIn=(p,ym)=>{const m=+ym.slice(5),a=num(p.monto);if(p.frec==='diaria')return a*dim(ym);if(p.frec==='semanal')return a*dim(ym)/7;if(p.frec==='mensual')return a;const st=STEP[p.frec];if(!st)return 0;const an=+p.ancla||st;return((m-an)%st+st)%st===0?a:0};
-const goalOf=(ym,q,list)=>(list||plans()).filter(p=>!q||p.quien===q).reduce((s,p)=>s+planIn(p,ym),0);
+const goalOf=(ym,q,list)=>(list||plans()).filter(p=>!q||p.quien===q).reduce((s,p)=>s+planIn(p,ym)*(q||list?1:W(p.quien)),0);
 const next12=()=>Array.from({length:12},(_,i)=>addM(CM,i));
 const yearOf=(list,q)=>next12().reduce((a,k)=>a+goalOf(k,q,list),0);
 // Acciones
 const tkN=t=>String(t||'').trim().toUpperCase();
 const tickers=()=>[...new Set(lotes.map(l=>tkN(l.ticker)))].sort();
-const holdAt=(tk,ym)=>lotes.filter(l=>tkN(l.ticker)===tk&&String(l.mes)<=ym).reduce((a,l)=>a+num(l.cant),0);
+const holdAt=(tk,ym)=>lotes.filter(l=>tkN(l.ticker)===tk&&String(l.mes)<=ym).reduce((a,l)=>a+num(l.cant)*W(l.quien),0);
 const quote=(tk,ym)=>{const m=cot[tk]||{};if(m[ym])return{q:m[ym],exact:true};const ks=Object.keys(m).sort();const k=ks.filter(x=>x<=ym).pop()||ks.find(x=>x>ym);return k?{q:m[k],exact:false}:null};
 // Tipo de cambio: el de esa cotización o, si falta, el más cercano en el tiempo de la misma moneda.
 const fxOf=q=>{const mon=q.mon||cur();if(mon===cur())return 1;if(num(q.fx)>0)return num(q.fx);let best=0,dist=1e9;for(const m of Object.values(cot))for(const o of Object.values(m))if(o.mon===mon&&num(o.fx)>0){const d=Math.abs(mDiff(o.mes,q.mes));if(d<dist){dist=d;best=num(o.fx)}}return best};
@@ -68,8 +72,8 @@ const useRet=()=>{try{return localStorage.getItem('fc_ret')!=='0'}catch(e){retur
 // Si en el mes se registró plata "pasada a inversiones", esa parte ya estaba contada y no se suma dos veces.
 const lotVal=l=>{const r=quote(tkN(l.ticker),l.mes);return r?qVal(r.q,num(l.cant)):null};
 const buys=(ym,q)=>lotes.filter(l=>l.mes===ym&&(!q||(l.quien||'j')===q));
-const buyVal=(ym,q)=>buys(ym,q).reduce((a,l)=>a+(lotVal(l)||0),0);
-const invQ=(ym,q)=>movs.filter(x=>x.tipo==='invertir'&&ymOf(x)===ym&&(!q||(x.quien||'j')===q)).reduce((a,x)=>a+num(x.monto),0);
+const buyVal=(ym,q)=>buys(ym,q).reduce((a,l)=>a+(lotVal(l)||0)*(q?1:W(l.quien)),0);
+const invQ=(ym,q)=>movs.filter(x=>x.tipo==='invertir'&&ymOf(x)===ym&&(!q||(x.quien||'j')===q)).reduce((a,x)=>a+num(x.monto)*(q?1:W(x.quien)),0);
 const stockC=(ym,q)=>Math.max(0,buyVal(ym,q)-invQ(ym,q));
 const saved=(ym,q)=>(q?netQ(ym,q):net(ym))+stockC(ym,q);
 const PAL=['#5AA9FF','#7B8FB8','#F5A35C','#4CC38A','#C38AE8','#E8C35A','#5AD1D1','#F0726B'];
@@ -114,6 +118,9 @@ function render(){
   if(!editing)whoChips('quien',$('quien').value||mi||'j');
   whoChips('p-who',$('p-who').value||mi||'j');
   renderIam();
+  {const mi=me();let w='';try{w=localStorage.getItem('vista_'+HID)||''}catch(e){}vista=mi&&w==='yo'?mi:null;
+   $('vseg').classList.toggle('hide',!mi);if(mi){$('vyo').textContent='Míos ('+who(mi)+')';$('vseg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='yo')===!!vista))}
+   $('vnote')&&$('vnote').remove();if(vista)$('vseg').insertAdjacentHTML('afterend','<div class="note" id="vnote" style="margin:-4px 0 8px;font-size:11px">Lo tuyo + la mitad de lo cargado en conjunto y del saldo inicial.</div>'.replace('la mitad',activos().length===2?'la mitad':'tu parte'))}
   renderResumen();renderMov();renderCartera();renderMetas();renderHogar();
 }
 
@@ -135,9 +142,9 @@ function renderResumen(){
 
 /* Metas: barra repartida por persona, con una marca donde está la meta y lo que sobra o falta. */
 function gbar(t,ks){
-  const per=[...activos().map(u=>u.id),'j'].map(k=>({k,v:Math.max(0,ks.reduce((a,m)=>a+saved(m,k),0)),g:ks.reduce((a,m)=>a+goalOf(m,k),0)})).filter(o=>o.v||o.g);
+  const per=[...activos().map(u=>u.id),'j'].filter(k=>W(k)>0).map(k=>({k,v:Math.max(0,ks.reduce((a,m)=>a+saved(m,k),0))*W(k),g:ks.reduce((a,m)=>a+goalOf(m,k),0)*W(k)})).filter(o=>o.v||o.g);
   const V=Math.max(0,ks.reduce((a,m)=>a+saved(m),0)),G=ks.reduce((a,m)=>a+goalOf(m),0),sc=Math.max(V,G,1),pv=per.reduce((a,o)=>a+o.v,0)||1;
-  const st=!G?'<span class="mut">sin meta</span>':V>=G?`<span class="pos">+${esc(fmt(V-G))} sobre la meta</span>`:`<span class="neg">faltan ${esc(fmt(G-V))}</span>`;
+  const st=!G?'<span class="mut">sin meta</span>':V>=G?`<span class="pos">${V-G<1?'meta cumplida':'+'+esc(fmt(V-G))+' sobre la meta'}</span>`:`<span class="neg">faltan ${esc(fmt(G-V))}</span>`;
   return `<div class="gb"><div class="prog"><span>${esc(t)}</span><span><b>${esc(fmt(V))}</b><span class="mut"> / ${G?esc(fmt(G))+' · <b style="color:var(--ink)">'+Math.round(V/G*100)+'%</b>':'—'}</span></span></div>
     <div class="gbar">${per.filter(o=>o.v).map(o=>`<i style="width:${(o.v/pv*V/sc*100).toFixed(2)}%;background:${colorOf(o.k)}"></i>`).join('')}${G?`<span class="gm" style="left:${(G/sc*100).toFixed(2)}%"></span>`:''}</div>
     <div class="gl">${per.map(o=>`<span><i style="background:${colorOf(o.k)}"></i>${esc(who(o.k).replace('En conjunto','Juntos'))} <b class="${o.g&&o.v>=o.g?'pos':''}">${esc(nf(Math.round(o.v),0))}</b>${o.g?'<span class="mut">/'+esc(nf(Math.round(o.g),0))+'</span>':''}</span>`).join('')}<span class="st">${st}</span></div></div>`;
@@ -194,7 +201,7 @@ function hitos(cash,cart,stk){
 
 const ICON={aporte:['M12 19V5M5 12l7-7 7 7','var(--pos)'],retiro:['M12 5v14M5 12l7 7 7-7','var(--neg)'],invertir:['M3 17l6-6 4 4 8-8M15 7h6v6','var(--acc)']};
 function renderMov(){
-  const nm=saved(sel),list=movs.filter(x=>ymOf(x)===sel).sort((a,b)=>(b.ts||0)-(a.ts||0)),bl=buys(sel),bv=buyVal(sel),sc=stockC(sel);
+  const nm=saved(sel),list=movs.filter(x=>ymOf(x)===sel&&visible(x.quien)).sort((a,b)=>(b.ts||0)-(a.ts||0)),bl=buys(sel).filter(l=>visible(l.quien)),bv=buyVal(sel),sc=stockC(sel);
   $('m-title').textContent=cap(lab(sel));
   $('m-net').textContent='Ahorro '+fmtS(nm);$('m-net').className=nm>0?'pos':nm<0?'neg':'mut';
   $('m-sum').textContent=`Aportes ${fmt(sumOf(sel,'aporte'))} · Compras de acciones ${fmt(bv)}${bv&&sc<bv?' ('+fmt(sc)+' nuevo)':''} · Retiros ${fmt(sumOf(sel,'retiro'))}`;
@@ -225,9 +232,9 @@ function renderCartera(){
   $('c-fx').textContent=(fx.length?fx.join(' · ')+' · ':'')+`“Mes” compara con el cierre de ${MES[+pv.slice(5)-1]}`;
   const bm=Array.from({length:6},(_,i)=>addM(CM,i-5)),bv=bm.map(k=>stockAt(k).v),bmx=Math.max(...bv,1),bmn=Math.min(...bv.filter(Boolean),bmx)*.9;
   $('c-bars').innerHTML=bm.map((k,i)=>`<div><em>${bv[i]?esc(nf(bv[i]/1000,1))+'k':''}</em><i class="${k===CM?'on':''}" style="height:${bv[i]?Math.max(4,Math.round((bv[i]-bmn)/(bmx-bmn||1)*46)):0}px"></i><small>${mc(k)}</small></div>`).join('');
-  const ls=lotes.slice().sort((a,b)=>String(b.mes).localeCompare(a.mes));
+  const ls=lotes.filter(l=>visible(l.quien)).sort((a,b)=>String(b.mes).localeCompare(a.mes));
   $('lsum').textContent=`Compras · ${ls.length}`;
-  $('lrows').innerHTML=ls.length?ls.map(l=>`<div class="row"><span><b style="font-weight:600">${esc(tkN(l.ticker))}</b><span class="mut"> · ${esc(nf(num(l.cant),4))} acc. · </span>${tag(l.quien)}</span><span>${esc(mc(l.mes))} ${esc(String(l.mes).slice(0,4))}<button type="button" class="lk" data-ld="${esc(l.id)}">Borrar</button></span></div>`).join(''):'<div class="empty" style="border-top:1px solid var(--row)">Registrá cada compra con su ticker, cantidad y mes.</div>';
+  $('lrows').innerHTML=ls.length?ls.map(l=>`<div class="row"><span><b style="font-weight:600">${esc(tkN(l.ticker))}</b><span class="mut"> · ${esc(nf(num(l.cant),4))} acc. · </span>${tag(l.quien)}</span><span>${esc(mc(l.mes))} ${esc(String(l.mes).slice(0,4))}<button type="button" class="lk" data-le="${esc(l.id)}">Editar</button><button type="button" class="lk" data-ld="${esc(l.id)}">Borrar</button></span></div>`).join(''):'<div class="empty" style="border-top:1px solid var(--row)">Registrá cada compra con su ticker, cantidad y mes.</div>';
   const qs=[];for(const tk of Object.keys(cot).sort())for(const ym of Object.keys(cot[tk]).sort().reverse())qs.push(cot[tk][ym]);
   $('qrows').innerHTML=qs.map(q=>{const mon=q.mon||cur();return `<tr><td style="font-weight:600">${esc(q.ticker)}</td><td>${esc(mc(q.mes))} ${esc(q.mes.slice(2,4))}</td><td>${esc(nf(num(q.precio)))} ${esc(csym(mon))}</td><td class="mut">${mon===cur()?'—':num(q.fx)>0?esc(nf(num(q.fx),4)):'<span class="neg">falta</span>'}</td><td class="mut">${q.manual?'a mano':esc(q.fuente||'—')}</td></tr>`}).join('')||'<tr><td colspan="5" class="mut">Todavía no hay cotizaciones.</td></tr>';
   const qt=$('q-tk'),qv=qt.value;qt.innerHTML=tks.map(t=>`<option>${esc(t)}</option>`).join('');if(tks.includes(qv))qt.value=qv;
@@ -416,13 +423,18 @@ $('rows').addEventListener('click',async e=>{
 });
 
 /* ---------- eventos: cartera ---------- */
-$('padd').onclick=()=>{$('pform').classList.toggle('hide');if(!$('pform').classList.contains('hide'))$('p-tk').focus()};
+let lEdit=null;
+const pReset=()=>{lEdit=null;$('p-tk').value='';$('p-q').value='';$('psave').textContent='Guardar compra';$('pcancel').classList.add('hide');$('pform').classList.add('hide')};
+$('padd').onclick=()=>{if(lEdit){pReset();return}$('pform').classList.toggle('hide');if(!$('pform').classList.contains('hide'))$('p-tk').focus()};
+$('pcancel').onclick=pReset;
 $('pform').addEventListener('submit',async e=>{
   e.preventDefault();
   const tk=tkN($('p-tk').value),q=num($('p-q').value),mes=$('p-mes').value;
   if(!tk){toast('Poné el ticker.',true);$('p-tk').focus();return}
   if(!(q>0)){toast('Poné la cantidad de acciones.',true);$('p-q').focus();return}
   $('psave').disabled=true;
+  if(lEdit){const{error}=await sb.from('lotes').update({ticker:tk,cant:q,mes,quien:$('p-who').value||'j'}).eq('id',lEdit);$('psave').disabled=false;
+    if(error){toast('No se pudo guardar: '+error.message,true);return}pReset();toast(`Compra actualizada: ${nf(q,4)} ${tk} en ${lab(mes)}.`);reload('lotes');return}
   let{error}=await sb.from('lotes').insert({household_id:HID,ticker:tk,cant:q,mes,quien:$('p-who').value||'j'});
   if(error&&/quien/.test(error.message||'')){({error}=await sb.from('lotes').insert({household_id:HID,ticker:tk,cant:q,mes}));if(!error)toast('Compra guardada sin “quién”: falta correr la actualización de la base (supabase/migrations/002_lotes_quien.sql).',true)}
   $('psave').disabled=false;
@@ -431,6 +443,12 @@ $('pform').addEventListener('submit',async e=>{
   toast(`Compra registrada: ${nf(q,4)} ${tk} en ${lab(mes)}.`+(cfg.tdKey?' Tocá “Actualizar” para traer los precios.':''));reload('lotes');
 });
 $('lrows').addEventListener('click',async e=>{
+  const le=e.target.closest('[data-le]');
+  if(le){const l=lotes.find(x=>String(x.id)===le.dataset.le);if(!l)return;lEdit=l.id;
+    $('p-tk').value=tkN(l.ticker);$('p-q').value=nf(num(l.cant),4);
+    if(![...$('p-mes').options].some(o=>o.value===l.mes))$('p-mes').insertAdjacentHTML('afterbegin',`<option value="${esc(l.mes)}">${esc(lab(l.mes))}</option>`);
+    $('p-mes').value=l.mes;whoChips('p-who',l.quien||'j');
+    $('psave').textContent='Guardar cambios';$('pcancel').classList.remove('hide');$('pform').classList.remove('hide');$('pform').scrollIntoView({block:'center',behavior:'smooth'});return}
   const de=e.target.closest('[data-ld]');if(!de)return;
   if(de.dataset.c!=='1'){de.dataset.c='1';de.textContent='¿Seguro?';de.style.color='var(--neg)';setTimeout(()=>{if(de.isConnected){de.dataset.c='';de.textContent='Borrar';de.style.color=''}},3000);return}
   const{error}=await sb.from('lotes').delete().eq('id',de.dataset.ld);
@@ -523,6 +541,7 @@ $('imp').addEventListener('change',async e=>{
 });
 document.querySelectorAll('.out').forEach(b=>b.onclick=async()=>{await sb.auth.signOut();try{localStorage.removeItem('hid')}catch(e){}location.hash='';location.reload()});
 new ResizeObserver(()=>forecast()).observe($('fsvg'));
+$('vseg').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;try{localStorage.setItem('vista_'+HID,b.dataset.v)}catch(x){}render()});
 document.addEventListener('click',e=>{if(e.target.closest('#r-rett')){try{localStorage.setItem('fc_ret',useRet()?'0':'1')}catch(x){}forecast()}});
 
 /* ---------- ingreso ---------- */

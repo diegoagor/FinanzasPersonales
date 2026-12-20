@@ -209,3 +209,6 @@ details[open]>summary::after{transform:rotate(-90deg)}
 .mp-today{width:100%;margin-top:8px;height:34px;border-radius:8px;border:1px solid var(--line2);background:var(--card2);color:var(--ink2);font-size:12.5px}
 .heat button b{font-size:9.5px}
 .hk i{display:inline-block;width:7px;height:7px;border-radius:2px;margin:0 2px 0 4px}
+.vseg{display:flex;background:var(--card);border:1px solid var(--line2);border-radius:9px;padding:3px;gap:3px;margin-bottom:10px}
+.vseg button{flex:1;height:30px;border:0;border-radius:7px;background:none;color:var(--mut);font-size:12.5px;font-weight:500}
+.vseg button.on{background:#1D3350;color:var(--ink);font-weight:600}
