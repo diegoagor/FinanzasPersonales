@@ -217,7 +217,12 @@ function pendientes(ym){
 }
 function renderPend(){
   const el=$('pend'),P=pendientes(sel),mi=me();
-  if(!P.length||sel>CM){el.classList.add('hide');return}el.classList.remove('hide');
+  // atajo dentro del formulario: completar con un aporte de la meta
+  const qq=P.filter(p=>!p.done);
+  $('metaq').innerHTML=!editing&&qq.length&&sel<=CM?`<span class="mq-l">Según la meta:</span>`+qq.map(p=>`<button type="button" data-mq="${p.i}">${esc(p.nombre||'Aporte')} <b>${esc(fmt(p.amt))}</b></button>`).join(''):'';
+  if(sel>CM){el.classList.add('hide');return}
+  if(!P.length){el.classList.remove('hide');el.innerHTML=`<div class="ch" style="margin-bottom:2px"><h2>Registrar rápido</h2></div><div class="note" style="margin:0">${plans().length?`No hay aportes planificados para ${esc(lab(sel).split(' ')[0].toLowerCase())}${mi?` de ${esc(who(mi))} ni en conjunto`:''}.`:'Todavía no hay aportes planificados.'} Cargalos en <a href="#metas">Metas</a> (sueldo, bono…) y acá vas a poder registrarlos en un toque.</div>`;return}
+  el.classList.remove('hide');
   const left=P.filter(p=>!p.done),tot=left.reduce((a,p)=>a+p.amt,0);
   el.innerHTML=`<div class="ch" style="margin-bottom:2px"><h2>Para registrar en ${esc(lab(sel).split(' ')[0].toLowerCase())}</h2><span class="mut" style="font-size:11px">${left.length?`${left.length} de ${P.length} · ${esc(fmt(tot))}`:'todo registrado ✓'}</span></div>
     <div class="note" style="margin:0 0 4px">Según los aportes planificados en <a href="#metas">Metas</a>${mi?` de ${esc(who(mi))} y los en conjunto`:''}.</div>
@@ -579,6 +584,8 @@ document.addEventListener('click',e=>{
 });
 $('next').onclick=()=>go(addM(sel,1));
 $('cancel').onclick=resetForm;
+$('metaq').addEventListener('click',e=>{const b=e.target.closest('[data-mq]');if(!b)return;const pl=plans()[+b.dataset.mq];if(!pl)return;
+  $('t-aporte').checked=true;$('monto').value=nf(planIn(pl,sel),2);$('nota').value=pl.nombre||'';fillQuien(pl.quien||'j');$('mesm').value=sel;saveLabel();toast('Completado con la meta. Revisá y guardá.')});
 $('mfilt').addEventListener('click',e=>{const b=e.target.closest('[data-mf]');if(b){mFilt=b.dataset.mf;renderMov()}});
 $('pend').addEventListener('click',async e=>{
   const q=e.target.closest('[data-pq]'),pe=e.target.closest('[data-pe]');
