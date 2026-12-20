@@ -220,13 +220,12 @@ function renderPend(){
   const el=$('pend'),P=pendientes(sel),mi=me();
   // atajo dentro del formulario: completar con un aporte de la meta
   const qq=P.filter(p=>!p.done);
-  $('metaq').innerHTML=!editing&&qq.length&&sel<=CM?`<span class="mq-l">Según la meta:</span>`+qq.map(p=>`<button type="button" data-mq="${p.i}">${esc(p.nombre||'Aporte')} <b>${esc(fmt(p.amt))}</b></button>`).join(''):'';
-  if(sel>CM){el.classList.add('hide');return}
+  $('metaq').innerHTML=!editing&&qq.length?`<span class="mq-l">Según la meta:</span>`+qq.map(p=>`<button type="button" data-mq="${p.i}">${esc(p.nombre||'Aporte')} <b>${esc(fmt(p.amt))}</b></button>`).join(''):'';
   if(!P.length){el.classList.remove('hide');el.innerHTML=`<div class="ch" style="margin-bottom:2px"><h2>Registrar rápido</h2></div><div class="note" style="margin:0">${plans().length?`No hay aportes planificados de ${mi?esc(who(mi)):'nadie'} para ${esc(lab(sel).split(' ')[0].toLowerCase())}.`:'Todavía no hay aportes planificados.'} Cargalos en <a href="#metas">Metas</a> (sueldo, bono…) y acá vas a poder registrarlos en un toque.</div>`;return}
   el.classList.remove('hide');
   const left=P.filter(p=>!p.done),tot=left.reduce((a,p)=>a+p.amt,0);
   el.innerHTML=`<div class="ch" style="margin-bottom:2px"><h2>Para registrar en ${esc(lab(sel).split(' ')[0].toLowerCase())}</h2><span class="mut" style="font-size:11px">${left.length?`${left.length} de ${P.length} · ${esc(fmt(tot))}`:'todo registrado ✓'}</span></div>
-    <div class="note" style="margin:0 0 4px">Tus aportes planificados en <a href="#metas">Metas</a>${mi?` (${esc(who(mi))})`:''}. Cada uno registra lo suyo; el total del hogar es la suma.</div>
+    ${sel>CM?`<div class="malert" style="margin:4px 0 6px">${esc(cap(lab(sel)))} todavía no empezó: lo que registres acá queda como aporte adelantado de ese mes.</div>`:''}<div class="note" style="margin:0 0 4px">Tus aportes planificados en <a href="#metas">Metas</a>${mi?` (${esc(who(mi))})`:''}. Cada uno registra lo suyo; el total del hogar es la suma.</div>
     ${P.map(p=>`<div class="pd ${p.done?'done':''}"><div class="sp"><b>${esc(p.nombre||FREQ[p.frec]||'Aporte')}</b><span>${tag(p.quien)} · ${esc(FREQ[p.frec]||'')}</span></div><b class="pa">+${esc(fmt(p.amt))}</b>${p.done?'<span class="okc">✓ registrado</span>':`<button type="button" class="btn2 pk" data-pq="${p.i}">✓ Registrar</button><button type="button" class="lk" data-pe="${p.i}">Otro monto</button>`}</div>`).join('')}`;
 }
 function mAlert(){
