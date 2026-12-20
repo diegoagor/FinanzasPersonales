@@ -117,6 +117,7 @@ function renderResumen(){
   $('r-total').textContent=fmt(tot);
   $('r-delta').innerHTML=movs.length||lotes.length?`<b class="${d>=0?'pos':'neg'}" style="font-size:11px">${esc(fmtS(d))} vs ${esc(mc(pv))}</b>`:'';
   $('r-cash').textContent=fmt(cash);$('r-stock').textContent=fmt(cart);
+  {const t=cash+cart,pc=t>0?Math.round(cash/t*100):0;$('r-cashl').innerHTML='Liquidez · <span class="pctl">'+pc+' %</span>';$('r-stockl').textContent='Acciones · '+(t>0?100-pc:0)+' %';}
   $('r-netl').textContent='Ahorro '+mc(sel);$('r-net').textContent=fmtS(nm);$('r-net').className=nm>0?'pos':nm<0?'neg':'';
   forecast();
   const[y,m]=sel.split('-').map(Number),q=Math.floor((m-1)/3),qm=[0,1,2].map(i=>y+'-'+pad(q*3+i+1));
