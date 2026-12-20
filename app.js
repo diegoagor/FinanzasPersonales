@@ -286,11 +286,12 @@ const dleg=(parts,tot)=>parts.map(p=>`<div style="--c:${p.c}"><i></i><span>${esc
 // Señales de venta por momentum técnico (RSI, MACD y medias móviles) sobre precios diarios.
 // Criterio: avisar cuando el impulso se agota con la acción todavía arriba; si ya cayó, no vender: esperar recuperación.
 let DAILY={};try{DAILY=JSON.parse(localStorage.getItem('tdDaily')||'{}')}catch(e){DAILY={}}
+const dailyOf=tk=>{const a=cfg.tdDaily?.[tk],b=DAILY[tk];if(a&&(!b||String(a.asof)>=String(b.asof||'')))return a;return b};
 const sma=(a,n)=>a.map((_,i)=>i<n-1?null:a.slice(i-n+1,i+1).reduce((x,y)=>x+y,0)/n);
 const ema=(a,n)=>{const k=2/(n+1),o=[];let e=null;a.forEach((v,i)=>{if(v==null){o.push(null);return}e=e==null?v:v*k+e*(1-k);o.push(e)});return o};
 function rsi(a,n=14){if(a.length<=n)return null;let g=0,l=0;for(let i=1;i<=n;i++){const d=a[i]-a[i-1];d>0?g+=d:l-=d}g/=n;l/=n;for(let i=n+1;i<a.length;i++){const d=a[i]-a[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n}return l===0?100:100-100/(1+g/l)}
 function techOf(tk){
-  const D=DAILY[tk];if(!D||!D.c||D.c.length<60)return null;
+  const D=dailyOf(tk);if(!D||!D.c||D.c.length<60)return null;
   const c=D.c,n=c.length,p=c[n-1],e12=ema(c,12),e26=ema(c,26),m=c.map((_,i)=>e12[i]-e26[i]),sg=ema(m,9),h=m.map((v,i)=>v-sg[i]);
   const s50=sma(c,50),s200=n>=200?sma(c,200):null,cross=(dir,k=5)=>{for(let i=n-k;i<n;i++)if(i>0&&(dir<0?h[i-1]>0&&h[i]<=0:h[i-1]<0&&h[i]>=0))return n-1-i;return -1};
   const r=rsi(c),bear=cross(-1),bull=cross(1),falling=h[n-1]<h[n-2]&&h[n-2]<h[n-3];
@@ -302,19 +303,25 @@ function techOf(tk){
   else if(r>=70){lvl='near';t='Sobrecompra: atento';d=`RSI ${nf(r,0)}. Suele anticipar una corrección; la señal de venta llega cuando el MACD gire a la baja.`}
   else if(bear>=0&&p>a50){lvl='near';t='El MACD giró a la baja';d=`Todavía está ${nf(x50*100,0)} % arriba de su media de 50 días. Si además pierde la media, ya sería tarde para vender.`}
   else if(p<a50&&(r<45||h[n-1]<0)){lvl='wait';t='Tarde para vender: esperar recuperación';d=`Está ${nf(-x50*100,0)} % debajo de su media de 50 días (RSI ${nf(r,0)}).`+(bull>=0?' El MACD ya cruzó al alza: empieza a recuperarse.':' La recuperación se confirma cuando el MACD cruce al alza o vuelva a superar la media de 50.')}
-  return {p,r,mac:h[n-1],bear,bull,x50,x200,a50,a200,golden:s200&&s50[n-1]>a200,lvl,t,d,asof:D.dates?.[n-1]||D.d};
+  return {p,r,mac:h[n-1],bear,bull,x50,x200,a50,a200,golden:s200&&s50[n-1]>a200,lvl,t,d,asof:D.asof||D.dates?.[n-1]||D.d};
 }
+const dailyStale=()=>tickers().filter(tk=>holdAt(tk,CM)>0).filter(tk=>{const D=dailyOf(tk);return !D||String(D.asof||'')<lastTrading()});
 async function loadDaily(force){
   if(!cfg.tdKey)return {err:'key'};
-  const tks=tickers().filter(tk=>holdAt(tk,CM)>0),need=tks.filter(tk=>force||!DAILY[tk]||DAILY[tk].d!==today);
-  let n=0;
+  const need=force?tickers().filter(tk=>holdAt(tk,CM)>0):dailyStale();
+  if(!need.length)return {n:0,fresh:true};
+  const ck=tdCheck('daily',need.length);if(ck&&!force)return {err:'lim',msg:ck};
+  tdRun=0;const shared={...(cfg.tdDaily||{})};let n=0,err=null;
   for(const tk of need){
     if(n&&n%7===0){toast('Esperando un minuto por el límite del plan gratuito…');await sleep(61000)}n++;
-    try{const j=await td('time_series',{symbol:tk,interval:'1day',outputsize:260});const v=(j.values||[]).slice().reverse();DAILY[tk]={d:today,c:v.map(x=>apiNum(x.close)).filter(x=>x>0),dates:v.map(x=>String(x.datetime).slice(0,10))}}
-    catch(e){if(e.code===429||e.code===401)return {err:e.code};}
+    try{const j=await td('time_series',{symbol:tk,interval:'1day',outputsize:260});const v=(j.values||[]).slice().reverse().filter(x=>apiNum(x.close)>0);
+      const rec={d:today,asof:String(v[v.length-1]?.datetime||today).slice(0,10),c:v.map(x=>Math.round(apiNum(x.close)*100)/100)};DAILY[tk]=rec;shared[tk]=rec}
+    catch(e){if(e.code===429||e.code===401){err=e.code;break}}
   }
   try{localStorage.setItem('tdDaily',JSON.stringify(DAILY))}catch(e){}
-  return {n:need.length};
+  try{await saveCfg({tdDaily:shared})}catch(e){}
+  await tdLog('daily',tdRun);
+  return err?{err}:{n:need.length};
 }
 function senales(){return tickers().filter(tk=>holdAt(tk,CM)>0).map(tk=>({tk,...(techOf(tk)||{lvl:'nodata'})}))}
 function renderSenales(){
@@ -327,7 +334,8 @@ function renderSenales(){
     `<div class="sig ${x.lvl}"><i></i><div><b>${esc(x.tk)} · ${esc(x.t)}</b><span>${esc(x.d)}</span>
       <div class="tis">${chip('RSI',nf(x.r,0),x.r>=70?'hot':x.r<=30?'cold':'')}${chip('MACD',x.mac>=0?'↑ alcista':'↓ bajista',x.mac>=0?'up':'dn')}${chip('vs media 50',(x.x50>=0?'+':'−')+nf(Math.abs(x.x50*100),0)+' %',x.x50>=0?'up':'dn')}${x.x200!=null?chip('vs media 200',(x.x200>=0?'+':'−')+nf(Math.abs(x.x200*100),0)+' %',x.x200>=0?'up':'dn'):''}</div></div></div>`).join('')||'';
   const last=S_.map(x=>x.asof).filter(Boolean).sort().pop();
-  $('s-asof').textContent=last?`Precios diarios al ${dm(last)}`:'';
+  const stl=dailyStale();$('s-asof').textContent=last?`Precios diarios al ${dm(last)}${stl.length?'':' · al día'}`:'';
+  $('s-upd').textContent=stl.length?`Actualizar indicadores (${stl.length} ${stl.length===1?'crédito':'créditos'})`:'Al día ✓';$('s-upd').classList.toggle('done',!stl.length);
   return S_;
 }
 function renderCartera(){
@@ -392,6 +400,13 @@ function renderHogar(){
     $('users').innerHTML=activos().map(u=>{const nm_=plans().filter(p=>p.quien===u.id).length,nv=movs.filter(x=>x.quien===u.id).length;
       return `<div class="row" data-id="${esc(u.id)}"><input class="inp" value="${esc(u.nombre)}" maxlength="30" aria-label="Nombre" style="height:32px;font-size:14px;max-width:170px;padding:0 8px"><span style="display:flex;align-items:center;gap:6px">${nm_} metas · ${nv} mov.<button type="button" class="btn2 sq udel" aria-label="Quitar">×</button></span></div>`}).join('');
   }
+  {const u=tdUso(),L=tdLim(),cap=Math.min(L.max,TD_FREE);
+   $('td-use').classList.toggle('hide',!cfg.tdKey);
+   $('td-n').innerHTML=`<b>${u.n}</b> de ${cap} créditos hoy`;$('td-bar').style.width=Math.min(100,u.n/cap*100).toFixed(1)+'%';$('td-bar').className=u.n/cap>.8?'low':u.n/cap>.5?'mid':'ok';
+   $('td-last').innerHTML=`Cotizaciones: ${esc(ago(u.last?.quotes))}${u.last?.quotesBy?` (${esc(u.last.quotesBy)})`:''} · Indicadores: ${esc(ago(u.last?.daily))}`;
+   $('td-log').innerHTML=(u.log||[]).slice(0,6).map(x=>`<div class="row"><span>${x.what==='quotes'?'Cotizaciones':'Indicadores'}${x.by?` · ${esc(x.by)}`:''}</span><span>${x.n} ${x.n===1?'crédito':'créditos'} · ${esc(String(x.ts).slice(5,10).split('-').reverse().join('/'))} ${esc(String(new Date(x.ts).toTimeString()).slice(0,5))}</span></div>`).join('')||'<div class="note" style="margin:4px 0 0">Todavía no hubo actualizaciones.</div>';
+   if(!$('td-use').contains(document.activeElement)){$('td-max').value=L.max;$('td-min').value=String(L.min)}
+   const ck=u.last?.quotes?(Date.now()-Date.parse(u.last.quotes))/60000:1e9;$('c-updst').textContent=cfg.tdKey&&u.last?.quotes?`Actualizado ${ago(u.last.quotes)}${ck<L.min?` · próxima en ${Math.ceil(L.min-ck)} min`:''}`:'';}
   $('k-st').innerHTML=cfg.tdKey?'<span class="pos">● Twelve Data conectado</span>':'<span class="mut">Sin clave: precios a mano</span>';
   $('who').textContent=user?.email||'—';
   whoChips('me-who',me()||'',true);document.querySelector('.acct').style.setProperty('--c',colorOf(me()));
@@ -434,7 +449,26 @@ async function saveCfg(patch){const next={...cfg,...patch};const{error}=await sb
 
 /* ---------- cotizaciones (Twelve Data) ---------- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function td(path,params){
+/* ---------- control de uso de Twelve Data (compartido por el hogar, en config) ---------- */
+const TD_FREE=800,TD_DEF={max:200,min:240};
+const tdLim=()=>({...TD_DEF,...(cfg.tdLim||{})});
+const tdUso=()=>{const u=cfg.tdUso||{};return u.d===today?u:{d:today,n:0,log:u.log||[],last:u.last||{}}};
+let tdRun=0; // créditos usados en la operación en curso
+const ago=iso=>{if(!iso)return 'nunca';const m=Math.round((Date.now()-Date.parse(iso))/60000);return m<1?'recién':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`};
+async function tdLog(what,n){ // guarda el uso de la operación
+  if(!n)return;const u=tdUso(),last={...(u.last||{}),[what]:new Date().toISOString(),[what+'By']:me()?who(me()):''};
+  const log=[{ts:new Date().toISOString(),what,n,by:me()?who(me()):''},...(u.log||[])].slice(0,15);
+  try{await saveCfg({tdUso:{d:today,n:u.n+n,log,last}})}catch(e){}
+}
+function tdCheck(what,est){ // devuelve un texto si no conviene actualizar ahora
+  const u=tdUso(),L=tdLim();
+  if(u.n+est>Math.min(L.max,TD_FREE))return `Llegarían a ${u.n+est} créditos hoy y el tope del hogar es ${L.max}. Podés subirlo en Hogar.`;
+  if(what==='quotes'&&u.last?.quotes){const m=(Date.now()-Date.parse(u.last.quotes))/60000;if(m<L.min)return `Las cotizaciones se actualizaron ${ago(u.last.quotes)}${u.last.quotesBy?` (${u.last.quotesBy})`:''}. La próxima, en ${Math.ceil(L.min-m)} min.`}
+  return '';
+}
+// Último día con mercado abierto (EE. UU.): el diario no cambia los fines de semana.
+const lastTrading=()=>{const d=new Date(now);const wd=d.getDay();if(wd===0)d.setDate(d.getDate()-2);else if(wd===6)d.setDate(d.getDate()-1);else if(d.getHours()<22)d.setDate(d.getDate()-(wd===1?3:1));return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+async function td(path,params){tdRun++;
   const u=new URL('https://api.twelvedata.com/'+path);
   for(const k in params)u.searchParams.set(k,params[k]);
   u.searchParams.set('apikey',cfg.tdKey);
@@ -448,6 +482,12 @@ async function updateQuotes(){
   const base=cur(),past=Array.from({length:6},(_,i)=>addM(CM,-(i+1)));
   const jobs=tickers().filter(tk=>holdAt(tk,CM)||past.some(k=>holdAt(tk,k)));
   if(!jobs.length)return;
+  const needM=tk=>past.some(ym=>holdAt(tk,ym)&&!cot[tk]?.[ym]); // solo se piden cierres mensuales si falta alguno
+  const mons=[...new Set(jobs.map(tk=>quote(tk,CM)?.q?.mon).filter(m=>m&&m!==base))];
+  const est=jobs.reduce((a,tk)=>a+1+(needM(tk)?1:0),0)+Math.max(1,mons.length);
+  const ck=tdCheck('quotes',est);
+  if(ck&&!confirm(ck+`\n\n¿Actualizar igual? Usa ~${est} créditos.`))return;
+  tdRun=0;
   $('upd').disabled=true;
   const fxCache={},rows=[],miss=[];let calls=0;
   const call=async(path,params)=>{if(calls&&calls%7===0){toast('Esperando un minuto por el límite del plan gratuito…');await sleep(61000)}calls++;return td(path,params)};
@@ -455,24 +495,26 @@ async function updateQuotes(){
     for(const[n,tk]of jobs.entries()){
       toast(`Buscando ${tk} (${n+1} de ${jobs.length})…`);
       let ts,q;
-      try{ts=await call('time_series',{symbol:tk,interval:'1month',outputsize:8});q=await call('quote',{symbol:tk})}
+      try{ts=needM(tk)?await call('time_series',{symbol:tk,interval:'1month',outputsize:8}):{values:[]};q=await call('quote',{symbol:tk})}
       catch(e){if(e.code===429||e.code===401)throw e;miss.push(`${tk} (${e.message})`);continue}
-      const mon=String(ts.meta?.currency||q.currency||'').toUpperCase()||base;
+      const mon=String(ts.meta?.currency||q.currency||quote(tk,CM)?.q?.mon||'').toUpperCase()||base;
       if(mon!==base&&!fxCache[mon]){
-        try{const f=await call('time_series',{symbol:`${mon}/${base}`,interval:'1month',outputsize:8});const r=await call('exchange_rate',{symbol:`${mon}/${base}`});fxCache[mon]={m:monthly(f),now:apiNum(r.rate)}}
+        try{const f=needM(tk)?await call('time_series',{symbol:`${mon}/${base}`,interval:'1month',outputsize:8}):{values:[]};const r=await call('exchange_rate',{symbol:`${mon}/${base}`});fxCache[mon]={m:monthly(f),now:apiNum(r.rate)}}
         catch(e){if(e.code===429||e.code===401)throw e;fxCache[mon]={m:{},now:0};miss.push(`tipo de cambio ${mon}/${base}`)}
       }
       const fx=ym=>mon===base?1:(ym===CM?fxCache[mon].now:fxCache[mon].m[ym])||null;
       const mm=monthly(ts);
-      for(const ym of past){if(!holdAt(tk,ym)||cot[tk]?.[ym]?.manual)continue;if(!(mm[ym]>0)){miss.push(`${tk} ${lab(ym)}`);continue}
+      for(const ym of past){if(!holdAt(tk,ym)||cot[tk]?.[ym]?.manual)continue;if(!(mm[ym]>0)){if(!cot[tk]?.[ym])miss.push(`${tk} ${lab(ym)}`);continue}
         rows.push({household_id:HID,ticker:tk,mes:ym,precio:mm[ym],mon,fx:fx(ym),fecha:ym+'-'+pad(dim(ym)),fuente:'Twelve Data',manual:false,updated_at:new Date().toISOString()})}
       const px=apiNum(q.close);
       if(px>0&&!cot[tk]?.[CM]?.manual)rows.push({household_id:HID,ticker:tk,mes:CM,precio:px,mon,fx:fx(CM),fecha:String(q.datetime||today).slice(0,10),fuente:'Twelve Data',manual:false,updated_at:new Date().toISOString()});
     }
     if(rows.length){const{error}=await sb.from('cotiz').upsert(rows,{onConflict:'household_id,ticker,mes'});if(error)throw error;await loadTable('cotiz');render()}
-    toast('Buscando precios diarios para los indicadores…');await loadDaily(false);render();
-    toast(`Se guardaron ${rows.length} cotizaciones.`+(miss.length?` Sin datos: ${miss.join(', ')}.`:''),!!miss.length);
+    await tdLog('quotes',tdRun);
+    if(dailyStale().length){toast('Buscando precios diarios para los indicadores…');await loadDaily(false);render()}
+    toast(`Se guardaron ${rows.length} cotizaciones · ${tdUso().n} créditos usados hoy.`+(miss.length?` Sin datos: ${miss.join(', ')}.`:''),!!miss.length);
   }catch(e){
+    await tdLog('quotes',tdRun);
     toast(e.code===429?'Se alcanzó el límite del plan gratuito de Twelve Data. Probá más tarde.':e.code===401?'La clave de Twelve Data no es válida.':'No se pudieron actualizar las cotizaciones: '+(e.message||e),true);
   }
   $('upd').disabled=false;
@@ -658,8 +700,10 @@ $('upd').onclick=updateQuotes;
 const privUI=()=>{document.body.classList.toggle('priv',PRIV);const b=$('privb');b.setAttribute('aria-pressed',PRIV);b.setAttribute('aria-label',PRIV?'Mostrar montos':'Ocultar montos');b.title=PRIV?'Mostrar montos':'Ocultar montos';b.innerHTML=PRIV?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.9 9.9 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.6 3.3M6.6 6.6C4.4 8.1 3 12 3 12s4 6 9 6c1.6 0 3-.4 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="3"/></svg>'};
 $('privb').onclick=()=>{PRIV=!PRIV;try{localStorage.setItem('priv',PRIV?'1':'0')}catch(e){}privUI();render();toast(PRIV?'Montos ocultos en este dispositivo.':'Montos visibles.')};
 privUI();
-$('s-upd').onclick=async()=>{const b=$('s-upd');b.disabled=true;toast('Buscando precios diarios…');const r=await loadDaily(true);b.disabled=false;
-  if(r.err==='key')toast('Falta la clave de Twelve Data: cargala en Hogar.',true);else if(r.err===429)toast('Se alcanzó el límite del plan gratuito de Twelve Data. Probá más tarde.',true);else if(r.err===401)toast('La clave de Twelve Data no es válida.',true);else toast('Indicadores actualizados.');render()};
+$('s-upd').onclick=async()=>{const st=dailyStale();
+  if(!st.length&&!confirm('Los indicadores ya están al día con el último cierre del mercado. ¿Volver a pedirlos igual? Gasta 1 crédito por acción.'))return;
+  const b=$('s-upd');b.disabled=true;toast('Buscando precios diarios…');const r=await loadDaily(!st.length);b.disabled=false;
+  if(r.err==='key')toast('Falta la clave de Twelve Data: cargala en Hogar.',true);else if(r.err==='lim')toast(r.msg,true);else if(r.err===429)toast('Se alcanzó el límite del plan gratuito de Twelve Data. Probá más tarde.',true);else if(r.err===401)toast('La clave de Twelve Data no es válida.',true);else toast(`Indicadores actualizados (${r.n} ${r.n===1?'crédito':'créditos'}).`);render()};
 $('secform').addEventListener('submit',async e=>{
   e.preventDefault();
   const m={...(cfg.sectores||{})};
@@ -706,6 +750,7 @@ $('usave').onclick=async()=>{
   const gone=users().filter(u=>!rows.some(r=>r.id===u.id)&&(u.baja||used.has(u.id))).map(u=>({...u,baja:true}));
   try{await saveCfg({usuarios:[...rows,...gone]});uDirty=false;$('usave').classList.add('hide');toast('Personas guardadas.');render()}catch(e){toast('No se pudo guardar: '+(e.message||e),true)}
 };
+$('td-save').onclick=async()=>{const mx=Math.round(num($('td-max').value)),mn=+$('td-min').value;if(!(mx>0&&mx<=TD_FREE)){toast(`El tope tiene que estar entre 1 y ${TD_FREE}.`,true);return}try{await saveCfg({tdLim:{max:mx,min:mn}});toast('Límites guardados.');render()}catch(e){toast('No se pudo guardar: '+e.message,true)}};
 $('kform').addEventListener('submit',async e=>{e.preventDefault();try{await saveCfg({tdKey:$('k-key').value.trim()});$('k-key').value='';toast('Clave guardada.');render()}catch(err){toast('No se pudo guardar la clave: '+(err.message||err),true)}});
 $('icopy').onclick=async()=>{try{await navigator.clipboard.writeText(household.invite_code);toast('Código copiado.')}catch(e){toast('No se pudo copiar; anotalo a mano.',true)}};
 const inviteUrl=()=>location.origin+location.pathname+'?unirme='+encodeURIComponent(household.invite_code);

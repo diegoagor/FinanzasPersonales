@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="2+2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 
@@ -162,7 +162,7 @@
     <section class="tab hide" id="t-cartera">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
-          <div><div class="lbl">Valor de la cartera</div><div class="big s" id="c-total">—</div><div style="font-size:11.5px" id="c-delta"></div></div>
+          <div><div class="lbl">Valor de la cartera</div><div class="big s" id="c-total">—</div><div style="font-size:11.5px" id="c-delta"></div><div class="note" id="c-updst" style="margin:3px 0 0;font-size:10.5px"></div></div>
           <button type="button" class="btn ghost" id="upd"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"></path></svg>Actualizar</button>
         </div>
       </div>
@@ -283,6 +283,18 @@
         <div style="display:flex;gap:8px"><input class="inp" id="k-key" type="password" autocomplete="off" spellcheck="false" placeholder="Clave gratuita de Twelve Data"><button type="submit" class="btn2" style="height:38px">Guardar</button></div>
         <div class="note" style="margin:0">Se consigue gratis en <a href="https://twelvedata.com/" target="_blank" rel="noopener">twelvedata.com</a>: 800 consultas por día, acciones de EE. UU. y tipos de cambio. La ven las personas del hogar.</div>
       </form>
+      <div class="card" id="td-use">
+        <div class="ch" style="margin-bottom:4px"><h2>Uso de Twelve Data</h2><span id="td-n" style="font-size:12px"></span></div>
+        <div class="tdbar"><i id="td-bar"></i></div>
+        <div class="note" id="td-last" style="margin:6px 0 4px"></div>
+        <div id="td-log"></div>
+        <div class="grid2" style="margin-top:8px;align-items:end">
+          <label class="fl">Tope diario del hogar (créditos)<input class="inp" id="td-max" inputmode="numeric"></label>
+          <label class="fl">Cotizaciones como mucho cada<select class="inp" id="td-min"><option value="60">1 hora</option><option value="240">4 horas</option><option value="720">12 horas</option><option value="1440">24 horas</option></select></label>
+        </div>
+        <button type="button" class="btn2" id="td-save" style="margin-top:8px;width:100%">Guardar límites</button>
+        <div class="note" style="margin:6px 0 0">El plan gratis da 800 créditos por día y 8 por minuto. Cada acción cuesta 1 crédito por actualización (2 si faltan cierres de meses pasados), más 1 por moneda. Los indicadores se piden una vez por día de mercado y se comparten entre las cuentas del hogar.</div>
+      </div>
       <div class="card tight">
         <div class="ch" style="margin-bottom:2px"><h2>Datos</h2></div>
         <div class="row"><span>Descargar copia (JSON)</span><button type="button" class="lk" id="exp" style="font-size:12px;color:var(--acc)">Descargar ›</button></div>
@@ -303,7 +315,7 @@
 <div id="toast" class="hide" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.js"></script>
-<script src="config.js?v=25"></script>
-<script src="app.js?v=25"></script>
+<script src="config.js?v=26"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>
