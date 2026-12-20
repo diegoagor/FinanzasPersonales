@@ -215,6 +215,24 @@ function renderMov(){
     return `<tr${on?'':' style="color:var(--ink2)"'}><td${on?' style="font-weight:600;color:var(--ink)"':''}>${mc(k)}${k.slice(0,4)!==CM.slice(0,4)?' '+k.slice(2,4):''}</td><td>${esc(nf(a,0))}</td><td>${esc(nf(Math.round(c),0))}</td><td>${esc(nf(r,0))}</td><td class="${n>0?'pos':n<0?'neg':'mut'}"${on?' style="font-weight:600"':''}>${n>0?'+':''}${esc(nf(n,0))}</td><td>${esc(nf(Math.round(g),0))}</td><td class="${g?n>=g?'pos':on?'acc':'mut':'mut'}">${g?Math.round(Math.max(n,0)/g*100)+'%':'—'}</td></tr>`}).join('');
 }
 
+// Distribución por acción y por industria
+const SIN='Sin asignar';
+const SEC_DEF={MSFT:'Tecnología',GOOG:'Tecnología',GOOGL:'Tecnología',AAPL:'Tecnología',NVDA:'Tecnología',META:'Tecnología',AMD:'Tecnología',INTC:'Tecnología',ORCL:'Tecnología',CRM:'Tecnología',ADBE:'Tecnología',AVGO:'Tecnología',TSM:'Tecnología',MELI:'Tecnología',GLOB:'Tecnología',
+  YPF:'Petróleo y gas',VIST:'Petróleo y gas',XOM:'Petróleo y gas',CVX:'Petróleo y gas',SHEL:'Petróleo y gas',BP:'Petróleo y gas',TTE:'Petróleo y gas',PBR:'Petróleo y gas',COP:'Petróleo y gas',TGS:'Petróleo y gas',
+  GGAL:'Bancos',BMA:'Bancos',SUPV:'Bancos',BBAR:'Bancos',JPM:'Bancos',BAC:'Bancos',C:'Bancos',WFC:'Bancos',
+  AMZN:'Consumo',KO:'Consumo',PEP:'Consumo',WMT:'Consumo',MCD:'Consumo',NKE:'Consumo',TSLA:'Automotriz',
+  PAM:'Energía eléctrica',CEPU:'Energía eléctrica',EDN:'Energía eléctrica',
+  SPY:'Índices / ETF',VOO:'Índices / ETF',QQQ:'Índices / ETF',VT:'Índices / ETF',VTI:'Índices / ETF',IVV:'Índices / ETF'};
+const SPAL=['#5AA9FF','#F5A35C','#4CC38A','#C38AE8','#E8C35A','#5AD1D1','#F0726B','#7B8FB8'];
+const secOf=tk=>{const m=cfg.sectores||{};return (m[tk]||'').trim()||SEC_DEF[tk]||SIN};
+const kv=v=>Math.abs(v)>=1000?nf(v/1000,1)+'k':nf(v,0);
+function donut(parts,tot,center){
+  const r=42,C=2*Math.PI*r,gap=parts.length>1?1.6:0;let off=0;
+  const segs=parts.map(p=>{const L=p.v/tot*C,d=Math.max(L-gap,0.5);const s=`<circle cx="50" cy="50" r="${r}" fill="none" stroke="${p.c}" stroke-width="12" stroke-dasharray="${d.toFixed(2)} ${(C-d).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"></circle>`;off+=L;return s}).join('');
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--line)" stroke-width="12"></circle>${segs}</svg><div class="dc">${center}</div>`;
+}
+const dleg=(parts,tot)=>parts.map(p=>`<div style="--c:${p.c}"><i></i><span>${esc(p.n)}</span><b>${Math.round(p.v/tot*100)}%</b><em>${esc(kv(p.v))}</em></div>`).join('');
+
 function renderCartera(){
   const tks=tickers(),pv=addM(CM,-1),now_=stockAt(CM),prev=stockAt(pv).v,d=now_.v-prev;
   $('c-total').textContent=fmt(now_.v);
@@ -222,9 +240,21 @@ function renderCartera(){
   const vals=tks.map(tk=>({tk,v:valAt(tk,CM)||0})).sort((a,b)=>b.v-a.v),tot=vals.reduce((a,x)=>a+x.v,0);
   const col={};vals.forEach((x,i)=>col[x.tk]=PAL[i%PAL.length]);
   const last=tks.map(tk=>cot[tk]?.[CM]?.fecha).filter(Boolean).sort().pop();
-  $('c-alloc').innerHTML=tot?vals.filter(x=>x.v>0).map(x=>`<i style="width:${(x.v/tot*100).toFixed(1)}%;background:${col[x.tk]}"></i>`).join(''):'';
-  $('c-alloc').classList.toggle('hide',!tot);
-  $('c-leg').innerHTML=tot?vals.filter(x=>x.v>0).map(x=>`<span style="--c:${col[x.tk]}">${esc(x.tk)} ${Math.round(x.v/tot*100)}%</span>`).join('')+(last?`<em>al ${esc(dm(last))}</em>`:''):'';
+  $('c-dcard').classList.toggle('hide',!tot);
+  $('c-asof').textContent=last?'al '+dm(last):'';
+  if(tot){
+    const pt=vals.filter(x=>x.v>0).map(x=>({n:x.tk,v:x.v,c:col[x.tk]}));
+    const bs={};pt.forEach(x=>{const s=secOf(x.n);bs[s]=(bs[s]||0)+x.v});
+    const ps=Object.entries(bs).sort((a,b)=>b[1]-a[1]).map(([n,v],i)=>({n,v,c:n===SIN?'#4A5568':SPAL[i%SPAL.length]}));
+    $('d-tk').innerHTML=donut(pt,tot,`<b>${esc(kv(tot))}</b><small>${pt.length} ${pt.length===1?'acción':'acciones'}</small>`);
+    $('d-sec').innerHTML=donut(ps,tot,`<b>${Math.round(ps[0].v/tot*100)}%</b><small>${esc(ps[0].n)}</small>`);
+    $('l-tk').innerHTML=dleg(pt,tot);$('l-sec').innerHTML=dleg(ps,tot);
+  }
+  const sd=$('sec-det');if(!sd.open||!$('secrows').children.length||$('secrows').dataset.k!==tks.join()){
+    $('secrows').dataset.k=tks.join();
+    $('secrows').innerHTML=tks.map(tk=>`<label class="fl">${esc(tk)}<input data-sec="${esc(tk)}" list="sec-list" maxlength="30" autocomplete="off" placeholder="${SIN}" value="${esc(secOf(tk)===SIN?'':secOf(tk))}"></label>`).join('');
+    $('sec-list').innerHTML=[...new Set([...Object.values(SEC_DEF),...tks.map(secOf)])].filter(x=>x!==SIN).sort().map(x=>`<option value="${esc(x)}">`).join('');
+  }
   $('c-tcard').classList.toggle('hide',!tks.length);$('c-vcard').classList.toggle('hide',!tks.length);$('upd').classList.toggle('hide',!tks.length);
   $('prows').innerHTML=vals.map(({tk})=>{const n=holdAt(tk,CM),r=quote(tk,CM),q=r&&r.q,v=q?qVal(q,n):null,rp=quote(tk,pv),pp=rp&&rp.exact&&rp.q.mon===q?.mon?num(rp.q.precio):0,ch=q&&pp?(num(q.precio)/pp-1)*100:null;
     return `<tr><td style="font-weight:600">${esc(tk)}</td><td class="mut">${esc(nf(n,4))}</td><td style="color:var(--ink2)">${q?esc(nf(num(q.precio)))+' '+esc(csym(q.mon||cur())):'<span class="neg">falta</span>'}</td><td style="font-weight:600">${v!=null?esc(fmt(v)):'—'}</td><td class="${ch==null?'mut':ch>=0?'pos':'neg'}">${ch==null?'—':(ch>=0?'+':'−')+nf(Math.abs(ch),1)+'%'}</td></tr>`}).join('');
@@ -467,6 +497,12 @@ $('qform').addEventListener('submit',async e=>{
   $('q-px').value='';$('q-fx').value='';toast(`Cotización de ${tk} para ${lab(ym)} guardada.`);reload('cotiz');
 });
 $('upd').onclick=updateQuotes;
+$('secform').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const m={...(cfg.sectores||{})};
+  document.querySelectorAll('#secrows [data-sec]').forEach(i=>{const tk=i.dataset.sec,v=i.value.trim().replace(/\s+/g,' ');if(v&&v!==SEC_DEF[tk])m[tk]=v;else delete m[tk]});
+  try{await saveCfg({sectores:m});$('secrows').dataset.k='';toast('Industrias guardadas.');render()}catch(err){toast('No se pudieron guardar: '+err.message,true)}
+});
 
 /* ---------- eventos: metas ---------- */
 function ancOpts(f,v){const l=ANC[f];$('g-ancl').classList.toggle('hide',!l);$('g-anc').innerHTML=(l||[]).map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join('');if(l)$('g-anc').value=String(v||STEP[f])}

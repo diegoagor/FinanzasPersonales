@@ -212,3 +212,17 @@ details[open]>summary::after{transform:rotate(-90deg)}
 .vseg{display:flex;background:var(--card);border:1px solid var(--line2);border-radius:9px;padding:3px;gap:3px;margin-bottom:10px}
 .vseg button{flex:1;height:30px;border:0;border-radius:7px;background:none;color:var(--mut);font-size:12.5px;font-weight:500}
 .vseg button.on{background:#1D3350;color:var(--ink);font-weight:600}
+.donuts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dlbl{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.donut{position:relative;width:112px;height:112px;margin:2px auto 8px}
+.donut svg{width:100%;height:100%;transform:rotate(-90deg)}
+.donut .dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.15}
+.donut .dc b{font-size:15px;font-weight:700}
+.donut .dc small{font-size:10px;color:var(--mut);max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dleg{display:flex;flex-direction:column;gap:3px;font-size:11.5px}
+.dleg div{display:grid;grid-template-columns:8px minmax(0,1fr) auto auto;gap:5px;align-items:center}
+.dleg i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.dleg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}
+.dleg b{font-weight:600}
+.dleg em{font-style:normal;color:var(--mut);min-width:28px;text-align:right}
+.secrows{display:grid;grid-template-columns:1fr 1fr;gap:8px}
