@@ -138,6 +138,7 @@ function forecast(){
   const past=ms.slice(0,N).map(k=>cashUp(k)+stockAt(k).v);past.push(cash+cart);
   const S=[{p:1,c:'#5AA9FF'},{p:.75,c:'#7B8FB8'},{p:.5,c:'#F5A35C'}].map(s=>{let c=cash;const v=[c+cart];for(let i=1;i<=N;i++){c+=goalOf(ms[N+i])*s.p;v.push(c+cart)}return{...s,v}});
   $('r-range').textContent=`${mc(ms[0])} ${ms[0].slice(2,4)} – ${mc(ms[T])} ${ms[T].slice(2,4)}`;
+  hitos(cash,cart);
   $('r-leg').innerHTML=`<div><small><i style="background:#E7EBF2"></i>Hoy</small><b>${esc(fmt(cash+cart))}</b></div>`+S.map(s=>`<div><small><i style="background:${s.c}"></i>${s.p*100}%</small><b>${esc(fmt(s.v[N]))}</b></div>`).join('');
     const W=svg.clientWidth||326,H=170,pt=8,pb=22;
   const all=[...past,...S.flatMap(s=>s.v)],mn=Math.min(...all),mx=Math.max(...all,mn+1),pad_=(mx-mn)*.08,lo=mn-pad_,hi=mx+pad_;
@@ -150,6 +151,20 @@ function forecast(){
   S.slice().reverse().forEach(s=>{g+=`<polyline fill="none" stroke="${s.c}" stroke-width="2" stroke-dasharray="5 4" points="${s.v.map((v,i)=>X(N+i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"></polyline><circle cx="${X(T)}" cy="${Y(s.v[N])}" r="3" fill="${s.c}"></circle>`});
   g+=`<polyline fill="none" stroke="#E7EBF2" stroke-width="2.5" points="${past.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"></polyline><circle cx="${X(N)}" cy="${Y(past[N])}" r="3.5" fill="#E7EBF2"></circle>`;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+}
+
+/* Próximos escalones (10k, 25k, 50k, 100k…): mes en que se llega con cada escenario, cumpliendo las metas al 100/75/50 %.
+   Las acciones se toman a su valor de hoy (sin suponer subidas ni bajadas). */
+const ESC=[10e3,25e3,50e3,75e3,100e3,150e3,200e3,250e3,300e3,400e3,500e3,750e3,1e6,1.5e6,2e6];
+function hitos(cash,cart){
+  const el=$('r-hitos');if(!el)return;const tot=cash+cart,next=ESC.filter(v=>v>tot).slice(0,3);
+  if(!next.length){el.innerHTML='';return}
+  const H=360,P=[1,.75,.5];
+  const when=P.map(p=>{let c=cash;const r={};for(let i=1;i<=H&&Object.keys(r).length<next.length;i++){c+=goalOf(addM(CM,i))*p;next.forEach(v=>{if(r[v]==null&&c+cart>=v)r[v]=i})}return r});
+  const k=v=>v>=1e6?nf(v/1e6,v%1e6?1:0)+'M':nf(v/1e3,0)+'k';
+  const cell=i=>i==null?'<td class="mut">más de 30 años</td>':`<td><b>${mc(addM(CM,i))} ${addM(CM,i).slice(2,4)}</b> <span class="mut">${i<12?i+' m':nf(i/12,1)+' a'}</span></td>`;
+  el.innerHTML=`<div class="ch" style="margin:8px 0 2px"><span class="lbl">Próximos escalones</span><span class="mut" style="font-size:10.5px">faltan ${esc(fmt(next[0]-tot))} para ${k(next[0])}</span></div>
+    <table><thead><tr><th>Escalón</th><th>100%</th><th>75%</th><th>50%</th></tr></thead><tbody>${next.map(v=>`<tr><td><b>${k(v)}</b></td>${when.map(r=>cell(r[v])).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
 const ICON={aporte:['M12 19V5M5 12l7-7 7 7','var(--pos)'],retiro:['M12 5v14M5 12l7 7 7-7','var(--neg)'],invertir:['M3 17l6-6 4 4 8-8M15 7h6v6','var(--acc)']};

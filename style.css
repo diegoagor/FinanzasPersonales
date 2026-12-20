@@ -163,3 +163,6 @@ details[open]>summary::after{transform:rotate(-90deg)}
 .gmark{width:20px;height:20px;border-radius:50%;background:#fff;border:1px solid #D5DAE1;color:#4285F4;font:700 13px/18px Inter,Arial,sans-serif;text-align:center}
 
 .trio small .pctl{color:var(--acc);font-weight:600}
+
+.hitos table td,.hitos table th{font-size:11.5px;padding:4px 0}
+.hitos table td b{font-weight:600}
