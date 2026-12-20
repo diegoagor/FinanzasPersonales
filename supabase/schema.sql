@@ -33,6 +33,7 @@ create table if not exists public.movs (
   created_at timestamptz not null default now()
 );
 alter table public.movs add column if not exists categoria text;
+-- (lote_id se agrega después de crear lotes, más abajo)
 
 -- Compras de acciones
 create table if not exists public.lotes (
@@ -46,6 +47,8 @@ create table if not exists public.lotes (
   created_at timestamptz not null default now()
 );
 alter table public.lotes add column if not exists precio numeric check (precio is null or precio > 0);
+alter table public.movs add column if not exists lote_id uuid references public.lotes(id) on delete cascade;
+create index if not exists movs_lote_idx on public.movs(lote_id);
 
 -- Cotizaciones por ticker y mes (cierre de mes; el mes actual = último precio)
 create table if not exists public.cotiz (

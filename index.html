@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="2+2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 
@@ -113,8 +113,8 @@
         <p class="note" style="margin:6px 0 8px">Acá anotás la plata que entra y sale del ahorro de cada mes. Con eso la app calcula cuánto ahorraron, si llegaron a la meta y el pronóstico.</p>
         <div class="hrow ap"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></i><div><b>Aporte</b><span>Plata nueva que suman al ahorro: sueldo, bono, devolución de impuestos.</span></div></div>
         <div class="hrow re"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></i><div><b>Retiro</b><span>Plata que sacan del ahorro para gastar: un viaje, un arreglo, regalos.</span></div></div>
-        <div class="hrow in"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></i><div><b>A inversiones</b><span>Plata que <u>ya estaba ahorrada</u> y usaron para comprar acciones. No suma ni resta: pasa de liquidez a acciones, y así esa compra no se cuenta dos veces. La compra en sí (ticker y cantidad) se anota en <a href="#cartera">Cartera</a>.</span></div></div>
-        <p class="note" style="margin:8px 0 0">Ahorro del mes = aportes + compras de acciones con plata nueva − retiros.</p>
+        <div class="hrow in"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></i><div><b>¿Compraste acciones?</b><span>Se registra en <a href="#cartera">Cartera</a> → “Registrar compra”. Ahí elegís si fue <b>con ahorro que ya tenían</b> (sale sola de la liquidez y el total no cambia) o <b>con plata nueva</b> (suma al ahorro del mes). No hace falta cargar nada acá.</span></div></div>
+        <p class="note" style="margin:8px 0 0">Ahorro del mes = aportes + compras de acciones con plata nueva − retiros. Las compras con ahorro solo pasan plata de liquidez a acciones.</p>
       </details>
 
       <div class="card tight mcard">
@@ -130,7 +130,7 @@
         <div class="tsel" role="radiogroup" aria-label="Tipo de movimiento">
           <label class="ty ap"><input type="radio" name="tipo" id="t-aporte" value="aporte" checked><span><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></i><b>Aporte</b><small>entra plata nueva</small></span></label>
           <label class="ty re"><input type="radio" name="tipo" id="t-retiro" value="retiro"><span><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></i><b>Retiro</b><small>sale plata</small></span></label>
-          <label class="ty in"><input type="radio" name="tipo" id="t-invertir" value="invertir"><span><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></i><b>A inversiones</b><small>ahorro → acciones</small></span></label>
+          <label class="ty in hide" id="ty-inv"><input type="radio" name="tipo" id="t-invertir" value="invertir"><span><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></i><b>A inversiones</b><small>ahorro → acciones</small></span></label>
         </div>
         <div class="step"><em>2</em>¿Cuánto?</div>
         <div class="amt"><span class="sgn" id="sgn">+</span><input id="monto" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Monto"><span id="cursym">€</span><button type="button" class="btn2 sq" id="mclr" aria-label="Borrar monto">×</button></div>
@@ -202,6 +202,10 @@
         <form class="form sheet hide" id="pform" style="margin:0 0 10px">
           <div class="grid3"><label class="fl">Ticker<input id="p-tk" placeholder="YPF" autocomplete="off" maxlength="20" style="text-transform:uppercase"></label><label class="fl">Acciones<input id="p-q" inputmode="decimal" placeholder="0"></label><label class="fl">Mes<select id="p-mes"></select></label></div>
           <label class="fl">Precio de compra por acción (opcional)<input id="p-px" inputmode="decimal" placeholder="Si lo dejás vacío se usa el cierre de ese mes"></label>
+          <div class="fl">¿Con qué plata la compraron?
+            <div class="fsrc"><label><input type="radio" name="p-src" value="ahorro" checked><span><b>Con ahorro que ya tenían</b><small>Sale de la liquidez. El total no cambia.</small></span></label><label><input type="radio" name="p-src" value="nueva"><span><b>Con plata nueva</b><small>Ej.: sueldo directo al broker. Suma al ahorro del mes.</small></span></label></div>
+          </div>
+          <label class="fl" id="p-totl"><span>Total pagado en <b id="p-cur" style="font-weight:inherit">€</b> (sale de la liquidez)</span><input id="p-tot" inputmode="decimal" placeholder="0"><small class="note" id="p-est" style="margin:2px 0 0"></small></label>
           <div class="fl">Quién la hizo<div class="who" data-for="p-who"></div><input type="hidden" id="p-who"></div>
           <div style="display:flex;gap:8px"><button class="btn" id="psave" type="submit" style="flex:1">Guardar compra</button><button class="btn alt" id="pcancel" type="button">Cancelar</button></div>
         </form>
@@ -299,7 +303,7 @@
 <div id="toast" class="hide" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.js"></script>
-<script src="config.js?v=24"></script>
-<script src="app.js?v=24"></script>
+<script src="config.js?v=25"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>
