@@ -310,7 +310,15 @@ function techOf(tk){
   else if(r>=70){lvl='near';t='Sobrecompra: atento';d=`RSI ${nf(r,0)}. Suele anticipar una corrección; la señal de venta llega cuando el MACD gire a la baja.`}
   else if(bear>=0&&p>a50){lvl='near';t='El MACD giró a la baja';d=`Todavía está ${nf(x50*100,0)} % arriba de su media de 50 días. Si además pierde la media, ya sería tarde para vender.`}
   else if(p<a50&&(r<45||h[n-1]<0)){lvl='wait';t='Tarde para vender: esperar recuperación';d=`Está ${nf(-x50*100,0)} % debajo de su media de 50 días (RSI ${nf(r,0)}).`+(bull>=0?' El MACD ya cruzó al alza: empieza a recuperarse.':' La recuperación se confirma cuando el MACD cruce al alza o vuelva a superar la media de 50.')}
-  return {p,r,mac:h[n-1],bear,bull,x50,x200,a50,a200,golden:s200&&s50[n-1]>a200,lvl,t,d,asof:D.asof||D.dates?.[n-1]||D.d};
+  // Compra: rebote confirmado (no comprar mientras sigue cayendo)
+  const rmin10=Math.min(...c.slice(-10).map((_,i)=>rsi(c.slice(0,n-9+i))??100));
+  let up50=-1;for(let i=n-5;i<n;i++)if(i>0&&s50[i-1]!=null&&c[i-1]<s50[i-1]&&c[i]>=s50[i]){up50=n-1-i}
+  let blvl='',bt='',bd='';const dd=k=>k===0?'hoy':k+' '+(k===1?'día':'días');
+  if(rmin10<=30&&bull>=0){blvl='on';bt='Compra: rebote confirmado';bd=`Estuvo en sobreventa (RSI ${nf(rmin10,0)}) y el MACD cruzó al alza hace ${dd(bull)}. RSI ahora ${nf(r,0)}.`}
+  else if(up50>=0&&a200&&p>a200&&h[n-1]>0){blvl='on';bt='Compra: recupera la media de 50';bd=`Volvió a superar su media de 50 días hace ${dd(up50)} con el MACD alcista, dentro de una tendencia de fondo alcista (${nf(x200*100,0)} % sobre la media de 200).`}
+  else if(r<=30){blvl='near';bt='Sobreventa: atento a compra';bd=h[n-1]>0?`RSI ${nf(r,0)}. El MACD ya mejora, pero el precio sigue débil: la compra se confirma cuando el RSI salga de la sobreventa o recupere la media de 50.`:`RSI ${nf(r,0)}. Todavía no hay giro: la señal de compra llega cuando el MACD cruce al alza.`}
+  else if(a200&&x200>=0&&x200<=0.02&&r<45){blvl='near';bt='Toca la media de 200';bd=`Está apenas ${nf(x200*100,1)} % sobre su media de 200 días con RSI ${nf(r,0)}: zona de soporte. Esperá que el MACD gire al alza.`}
+  return {p,r,mac:h[n-1],bear,bull,x50,x200,a50,a200,golden:s200&&s50[n-1]>a200,lvl,t,d,blvl,bt,bd,asof:D.asof||D.dates?.[n-1]||D.d};
 }
 const dailyStale=()=>tickers().filter(tk=>holdAt(tk,CM)>0).filter(tk=>{const D=dailyOf(tk);return !D||String(D.asof||'')<lastTrading()});
 async function loadDaily(force){
@@ -332,14 +340,19 @@ async function loadDaily(force){
 }
 function senales(){return tickers().filter(tk=>holdAt(tk,CM)>0).map(tk=>({tk,...(techOf(tk)||{lvl:'nodata'})}))}
 function renderSenales(){
-  const S_=senales(),tks=tickers(),on=S_.filter(x=>x.lvl==='on').length,near=S_.filter(x=>x.lvl==='near').length;
+  const S_=senales(),tks=tickers(),sv=S_.filter(x=>x.lvl==='on'||x.lvl==='near'),cp=S_.filter(x=>x.blvl),on=S_.filter(x=>x.lvl==='on').length,bon=S_.filter(x=>x.blvl==='on').length;
   $('c-scard').classList.toggle('hide',!tks.length);
-  $('s-cnt').innerHTML=on?`<span class="neg">${on} de venta</span>${near?` · ${near} atento`:''}`:near?`${near} atento`:S_.some(x=>x.lvl!=='nodata')?'ninguna de venta':'';
-  const order={on:0,near:1,wait:2,ok:3,nodata:4};
+  const parts=[];if(on)parts.push(`<span class="neg">${on} de venta</span>`);if(bon)parts.push(`<span class="pos">${bon} de compra</span>`);const nr=S_.filter(x=>x.lvl==='near').length+S_.filter(x=>x.blvl==='near').length;if(nr)parts.push(`${nr} atento`);
+  $('s-cnt').innerHTML=parts.join(' · ')||(S_.some(x=>x.lvl!=='nodata')?'sin señales':'');
   const chip=(l,v,cls)=>`<span class="ti ${cls||''}"><small>${l}</small>${v}</span>`;
-  $('srows').innerHTML=S_.sort((a,b)=>order[a.lvl]-order[b.lvl]).map(x=>x.lvl==='nodata'?`<div class="sig nodata"><i></i><div><b>${esc(x.tk)}</b><span>Sin precios diarios todavía. Tocá “Actualizar indicadores”.</span></div></div>`:
-    `<div class="sig ${x.lvl}"><i></i><div><b>${esc(x.tk)} · ${esc(x.t)}</b><span>${esc(x.d)}</span>
-      <div class="tis">${chip('RSI',nf(x.r,0),x.r>=70?'hot':x.r<=30?'cold':'')}${chip('MACD',x.mac>=0?'↑ alcista':'↓ bajista',x.mac>=0?'up':'dn')}${chip('vs media 50',(x.x50>=0?'+':'−')+nf(Math.abs(x.x50*100),0)+' %',x.x50>=0?'up':'dn')}${x.x200!=null?chip('vs media 200',(x.x200>=0?'+':'−')+nf(Math.abs(x.x200*100),0)+' %',x.x200>=0?'up':'dn'):''}</div></div></div>`).join('')||'';
+  const chips=x=>`<div class="tis">${chip('RSI',nf(x.r,0),x.r>=70?'hot':x.r<=30?'cold':'')}${chip('MACD',x.mac>=0?'↑ alcista':'↓ bajista',x.mac>=0?'up':'dn')}${chip('vs media 50',(x.x50>=0?'+':'−')+nf(Math.abs(x.x50*100),0)+' %',x.x50>=0?'up':'dn')}${x.x200!=null?chip('vs media 200',(x.x200>=0?'+':'−')+nf(Math.abs(x.x200*100),0)+' %',x.x200>=0?'up':'dn'):''}</div>`;
+  const row=(x,cls,t,d)=>`<div class="sig ${cls}"><i></i><div><b>${esc(x.tk)} · ${esc(t)}</b><span>${esc(d)}</span>${chips(x)}</div></div>`;
+  const sec=(title,cls,list)=>list.length?`<div class="ssec ${cls}">${title}</div>${list}`:'';
+  const rest=S_.filter(x=>!sv.includes(x)&&!cp.includes(x));
+  $('srows').innerHTML=
+    sec('Venta','v',sv.sort((a,b)=>(a.lvl==='on'?0:1)-(b.lvl==='on'?0:1)).map(x=>row(x,x.lvl,x.t,x.d)).join(''))+
+    sec('Compra','c',cp.sort((a,b)=>(a.blvl==='on'?0:1)-(b.blvl==='on'?0:1)).map(x=>row(x,'b'+x.blvl,x.bt,x.bd)).join(''))+
+    sec('Sin señales','o',rest.map(x=>x.lvl==='nodata'?`<div class="sig nodata"><i></i><div><b>${esc(x.tk)}</b><span>Sin precios diarios todavía. Tocá “Actualizar indicadores”.</span></div></div>`:row(x,x.lvl,x.t,x.d)).join(''));
   const last=S_.map(x=>x.asof).filter(Boolean).sort().pop();
   const stl=dailyStale();$('s-asof').textContent=last?`Precios diarios al ${dm(last)}${stl.length?'':' · al día'}`:'';
   $('s-upd').textContent=stl.length?`Actualizar indicadores (${stl.length} ${stl.length===1?'crédito':'créditos'})`:'Al día ✓';$('s-upd').classList.toggle('done',!stl.length);
@@ -368,7 +381,7 @@ function renderCartera(){
     $('sec-list').innerHTML=[...new Set([...Object.values(SEC_DEF),...tks.map(secOf)])].filter(x=>x!==SIN).sort().map(x=>`<option value="${esc(x)}">`).join('');
   }
   $('c-tcard').classList.toggle('hide',!tks.length);$('c-vcard').classList.toggle('hide',!tks.length);$('upd').classList.toggle('hide',!tks.length);
-  const sg=renderSenales(),sgOf=tk=>(sg.find(x=>x.tk===tk&&(x.lvl==='on'||x.lvl==='near'))||{}).lvl||'';
+  const sg=renderSenales(),sgOf=tk=>{const x=sg.find(y=>y.tk===tk)||{};return x.lvl==='on'?'on':x.blvl==='on'?'buy':x.lvl==='near'?'near':x.blvl==='near'?'bnear':''};
   $('prows').innerHTML=vals.map(({tk})=>{const n=holdAt(tk,CM),r=quote(tk,CM),q=r&&r.q,v=q?qVal(q,n):null,rp=quote(tk,pv),pp=rp&&rp.exact&&rp.q.mon===q?.mon?num(rp.q.precio):0,ch=q&&pp?(num(q.precio)/pp-1)*100:null;
     return `<tr><td style="font-weight:600">${esc(tk)}${sgOf(tk)?`<i class="sdot ${sgOf(tk)}" title="Tiene señales"></i>`:''}</td><td class="mut">${PRIV?MASK:esc(nf(n,4))}</td><td style="color:var(--ink2)">${q?esc(nf(num(q.precio)))+' '+esc(csym(q.mon||cur())):'<span class="neg">falta</span>'}</td><td style="font-weight:600">${v!=null?esc(fmt(v)):'—'}</td><td class="${ch==null?'mut':ch>=0?'pos':'neg'}">${ch==null?'—':(ch>=0?'+':'−')+nf(Math.abs(ch),1)+'%'}</td></tr>`}).join('');
   const fxm={};tks.forEach(tk=>{const q=quote(tk,CM)?.q;if(q&&q.mon&&q.mon!==cur()&&!fxm[q.mon]&&fxOf(q)>0)fxm[q.mon]=fxOf(q)});const fx=Object.entries(fxm).map(([m,v])=>`1 ${m} = ${nf(v,4)} ${csym(cur())}`);
