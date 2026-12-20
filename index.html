@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="2+2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 
@@ -108,28 +108,46 @@
 
     <!-- Movimientos -->
     <section class="tab hide" id="t-movimientos">
-      <form class="card form" id="form">
-        <h2 style="font-size:13px" id="fh">Nuevo movimiento</h2>
-        <div class="seg" role="radiogroup" aria-label="Tipo">
-          <label><input type="radio" name="tipo" id="t-aporte" value="aporte" checked><span>Aporte</span></label>
-          <label><input type="radio" name="tipo" id="t-retiro" value="retiro"><span>Retiro</span></label>
-          <label><input type="radio" name="tipo" id="t-invertir" value="invertir"><span>A inversiones</span></label>
+      <details class="card help" id="mhelp">
+        <summary><span class="lbl">¿Cómo funciona esta pestaña?</span><span class="mut" style="font-size:11px">30 segundos</span></summary>
+        <p class="note" style="margin:6px 0 8px">Acá anotás la plata que entra y sale del ahorro de cada mes. Con eso la app calcula cuánto ahorraron, si llegaron a la meta y el pronóstico.</p>
+        <div class="hrow ap"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></i><div><b>Aporte</b><span>Plata nueva que suman al ahorro: sueldo, bono, devolución de impuestos.</span></div></div>
+        <div class="hrow re"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></i><div><b>Retiro</b><span>Plata que sacan del ahorro para gastar: un viaje, un arreglo, regalos.</span></div></div>
+        <div class="hrow in"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></i><div><b>A inversiones</b><span>Plata que <u>ya estaba ahorrada</u> y usaron para comprar acciones. No suma ni resta: pasa de liquidez a acciones, y así esa compra no se cuenta dos veces. La compra en sí (ticker y cantidad) se anota en <a href="#cartera">Cartera</a>.</span></div></div>
+        <p class="note" style="margin:8px 0 0">Ahorro del mes = aportes + compras de acciones con plata nueva − retiros.</p>
+      </details>
+
+      <div class="card tight mcard">
+        <div class="ch" style="margin-bottom:2px"><h2 id="m-title">—</h2><b id="m-net" style="font-size:13px"></b></div>
+        <div id="m-prog"></div>
+        <div class="mtiles" id="m-sum"></div>
+      </div>
+
+      <form class="card form" id="form" data-tipo="aporte">
+        <div class="ch" style="margin-bottom:0"><h2 style="font-size:14px" id="fh">Registrar un movimiento</h2><span class="mut" style="font-size:11px">3 pasos</span></div>
+        <div class="step"><em>1</em>¿Qué pasó?</div>
+        <div class="tsel" role="radiogroup" aria-label="Tipo de movimiento">
+          <label class="ty ap"><input type="radio" name="tipo" id="t-aporte" value="aporte" checked><span><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></i><b>Aporte</b><small>entra plata nueva</small></span></label>
+          <label class="ty re"><input type="radio" name="tipo" id="t-retiro" value="retiro"><span><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></i><b>Retiro</b><small>sale plata</small></span></label>
+          <label class="ty in"><input type="radio" name="tipo" id="t-invertir" value="invertir"><span><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></i><b>A inversiones</b><small>ahorro → acciones</small></span></label>
         </div>
-        <div class="amt"><input id="monto" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Monto"><span id="cursym">€</span><button type="button" class="btn2 sq" id="mclr" aria-label="Borrar monto">×</button></div>
+        <div class="step"><em>2</em>¿Cuánto?</div>
+        <div class="amt"><span class="sgn" id="sgn">+</span><input id="monto" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Monto"><span id="cursym">€</span><button type="button" class="btn2 sq" id="mclr" aria-label="Borrar monto">×</button></div>
         <div class="chips" id="chips"><button type="button" class="btn2" data-a="50">+50</button><button type="button" class="btn2" data-a="100">+100</button><button type="button" class="btn2" data-a="200">+200</button><button type="button" class="btn2" data-a="500">+500</button><button type="button" class="btn2" data-a="1000">+1.000</button></div>
-        <label class="fl">Mes que cubre<select id="mesm"></select></label>
+        <div class="step"><em>3</em>¿De qué mes y de quién?</div>
+        <div class="grid2" style="align-items:end"><label class="fl">Mes que cubre<select id="mesm"></select></label><label class="fl">Nota (opcional)<input id="nota" placeholder="Ej.: sueldo de diciembre" autocomplete="off" maxlength="120"></label></div>
         <div class="fl">Quién<div class="who" data-for="quien"></div><input type="hidden" id="quien"></div>
-        <label class="fl">Nota (opcional)<input id="nota" placeholder="Ej.: sueldo de diciembre" autocomplete="off" maxlength="120"></label>
-        <div class="grid2" style="grid-template-columns:minmax(0,1fr) auto"><button class="btn" id="save" type="submit">Guardar aporte</button><button type="button" class="btn danger hide" id="cancel">Cancelar</button></div>
+        <div class="prev" id="mprev"></div>
+        <div class="grid2" style="grid-template-columns:minmax(0,1fr) auto"><button class="btn tbtn" id="save" type="submit">Guardar aporte</button><button type="button" class="btn danger hide" id="cancel">Cancelar</button></div>
       </form>
+
       <div class="card tight">
-        <div class="ch" style="margin-bottom:0"><h2 id="m-title">—</h2><b id="m-net" style="font-size:12px"></b></div>
-        <div class="s mut" style="font-size:11px;margin:1px 0 4px" id="m-sum"></div>
+        <div class="ch" style="margin-bottom:2px"><h2 id="m-ltitle">Movimientos del mes</h2><span class="mut" style="font-size:11px" id="m-lcount"></span></div>
         <div id="rows"></div>
       </div>
       <div class="card">
-        <div class="ch" style="margin-bottom:6px"><h2>Últimos meses</h2><span>hasta el mes elegido</span></div>
-        <table><thead><tr><th>Mes</th><th>Aportes</th><th>Acciones</th><th>Retiros</th><th>Ahorro</th><th>Meta</th><th>%</th></tr></thead><tbody id="hist"></tbody></table>
+        <div class="ch" style="margin-bottom:6px"><h2>Últimos meses</h2><span>ahorro contra la meta</span></div>
+        <div class="hist" id="hist"></div>
       </div>
     </section>
 
@@ -144,21 +162,11 @@
       <div class="card" id="c-scard">
         <div class="ch"><h2>Señales de venta</h2><span id="s-cnt" class="mut" style="font-size:12px"></span></div>
         <div id="srows"></div>
-        <details id="s-det" style="border-top:1px solid var(--line);margin-top:8px;padding-top:4px"><summary>Reglas de las señales</summary>
-          <form class="form" id="sform" style="margin-top:6px">
-            <div class="grid2">
-              <label class="fl">Stop loss: baja desde tu precio de compra (%)<input id="s-sl" inputmode="decimal"></label>
-              <label class="fl">Toma de ganancia: sube desde tu precio (%)<input id="s-tp" inputmode="decimal"></label>
-              <label class="fl">Caída desde el máximo desde que la tenés (%)<input id="s-tr" inputmode="decimal"></label>
-              <label class="fl">Concentración: peso máximo en la cartera (%)<input id="s-conc" inputmode="decimal"></label>
-              <label class="fl">Caída en el mes (%)<input id="s-mm" inputmode="decimal"></label>
-              <label class="fl">Avisar “cerca” a (puntos)<input id="s-near" inputmode="decimal"></label>
-            </div>
-            <p class="note" style="margin:0">Poné 0 para apagar una regla. Se guardan para el hogar.</p>
-            <button class="btn" type="submit">Guardar reglas</button>
-          </form>
+        <div class="row" style="justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:8px;padding-top:8px"><span class="note" id="s-asof" style="margin:0"></span><button type="button" class="btn2" id="s-upd">Actualizar indicadores</button></div>
+        <details style="margin-top:6px"><summary>¿Cómo se calculan?</summary>
+          <p class="note" style="margin:6px 0 0"><b>RSI (14 días):</b> mide la fuerza de las subidas recientes. Arriba de 70 = sobrecompra.<br><b>MACD (12, 26, 9):</b> compara medias rápidas y lentas. Cuando cruza a la baja, el impulso se da vuelta.<br><b>Medias de 50 y 200 días:</b> la tendencia. Debajo de la de 50 = ya cayó.<br><br><b>Venta</b> = sobrecompra y el MACD girando a la baja, con la acción todavía arriba de su media de 50 días (vender con fuerza, no después de caer). <b>Atento</b> = una de las dos cosas. <b>Esperar recuperación</b> = ya cayó debajo de la media de 50: no se sugiere vender; avisa cuando el MACD vuelve a cruzar al alza.</p>
         </details>
-        <p class="note" style="margin:8px 0 0">Son alertas según las reglas que definís vos, no recomendaciones de compra o venta.</p>
+        <p class="note" style="margin:8px 0 0">Son alertas técnicas automáticas, no recomendaciones de compra o venta.</p>
       </div>
       <div class="card" id="c-dcard">
         <div class="ch"><h2>Distribución</h2><span id="c-asof"></span></div>
@@ -284,7 +292,7 @@
 <div id="toast" class="hide" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.js"></script>
-<script src="config.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="config.js?v=23"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>

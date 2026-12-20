@@ -206,14 +206,21 @@ function renderMov(){
   const nm=saved(sel),list=movs.filter(x=>ymOf(x)===sel&&visible(x.quien)).sort((a,b)=>(b.ts||0)-(a.ts||0)),bl=buys(sel).filter(l=>visible(l.quien)),bv=buyVal(sel),sc=stockC(sel);
   $('m-title').textContent=cap(lab(sel));
   $('m-net').textContent='Ahorro '+fmtS(nm);$('m-net').className=nm>0?'pos':nm<0?'neg':'mut';
-  $('m-sum').textContent=`Aportes ${fmt(sumOf(sel,'aporte'))} · Compras de acciones ${fmt(bv)}${bv&&sc<bv?' ('+fmt(sc)+' nuevo)':''} · Retiros ${fmt(sumOf(sel,'retiro'))}`;
-  const brow=bl.map(l=>{const v=lotVal(l);return `<div class="li"><span class="ic" style="color:var(--acc)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"></path></svg></span><div><div class="t">Compra · ${esc(tkN(l.ticker))} ${esc(nfP(num(l.cant),4))} acc.</div><div class="s">${tag(l.quien)} · al precio de cierre del mes</div></div><div class="r"><b style="color:var(--acc)">${v==null?'sin precio':'+'+esc(fmt(v))}</b><a class="lk" href="#cartera">Cartera</a></div></div>`}).join('');
+  const g=goalOf(sel),ap=sumOf(sel,'aporte'),re=sumOf(sel,'retiro'),iv=invQ(sel);
+  if(g){const pct=Math.max(0,nm)/g,w=Math.min(100,pct/1.5*100),mk=100/1.5,st=pct>=1?'ok':pct>=.5?'mid':'low';
+    $('m-prog').innerHTML=`<div class="mp-row"><span class="mut">Meta del mes ${esc(fmt(g))}</span><b class="${st}">${Math.round(pct*100)} %</b></div><div class="mbar2"><i class="${st}" style="width:${w.toFixed(1)}%"></i><u style="left:${mk.toFixed(1)}%"></u></div><div class="mut" style="font-size:11px;margin-top:3px">${pct>=1?`Meta cumplida${nm>g?` · ${esc(fmt(nm-g))} por encima`:''}`:sel>CM?'Mes futuro':`Faltan ${esc(fmt(g-Math.max(0,nm)))} para la meta`}</div>`;}
+  else $('m-prog').innerHTML=`<div class="mut" style="font-size:11px;margin:2px 0 6px">Este mes no tiene meta. Se definen en <a href="#metas">Metas</a>.</div>`;
+  $('m-sum').innerHTML=`<div class="mt ap"><small>Aportes</small><b>+${esc(fmt(ap))}</b></div><div class="mt in"><small>Acciones${iv?' (nuevo)':''}</small><b>+${esc(fmt(sc))}</b>${bv?`<em>${esc(fmt(bv))} comprados${iv?` · ${esc(fmt(Math.min(iv,bv)))} del ahorro`:''}</em>`:''}</div><div class="mt re"><small>Retiros</small><b>−${esc(fmt(re))}</b></div>`;
+  $('m-ltitle').textContent='Movimientos de '+lab(sel).split(' ')[0].toLowerCase();
+  $('m-lcount').textContent=(list.length+bl.length)?`${list.length+bl.length} ${list.length+bl.length===1?'registro':'registros'}`:'';
+  const brow=bl.map(l=>{const v=lotVal(l);return `<div class="li mv buy"><span class="ic" style="color:var(--acc)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"></path></svg></span><div><div class="t">Compra · ${esc(tkN(l.ticker))} ${esc(nfP(num(l.cant),4))} acc.</div><div class="s">${tag(l.quien)} · al precio de cierre del mes</div></div><div class="r"><b style="color:var(--acc)">${v==null?'sin precio':'+'+esc(fmt(v))}</b><a class="lk" href="#cartera">Cartera</a></div></div>`}).join('');
   $('rows').innerHTML=(list.length||bl.length)?brow+list.map(x=>{const[ic,c]=ICON[x.tipo]||ICON.aporte,d=x.ts?new Date(x.ts):null;
-    return `<div class="li"><span class="ic" style="color:${c}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ic}"></path></svg></span>
+    return `<div class="li mv ${esc(x.tipo)}"><span class="ic" style="color:${c}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ic}"></path></svg></span>
       <div><div class="t">${esc(TIPO[x.tipo]||x.tipo)}${x.nota?' · '+esc(x.nota):''}</div><div class="s">${tag(x.quien)}${d?' · cargado '+pad(d.getDate())+'/'+pad(d.getMonth()+1):''}</div></div>
-      <div class="r"><b style="color:${c}">${x.tipo==='retiro'?'−':x.tipo==='aporte'?'+':''}${esc(fmt(num(x.monto)))}</b><button type="button" class="lk" data-e="${esc(x.id)}">Editar</button><button type="button" class="lk" data-d="${esc(x.id)}">Borrar</button></div></div>`}).join(''):'<div class="empty" style="border-top:1px solid var(--row)">No hay movimientos en este mes.</div>';
+      <div class="r"><b style="color:${c}">${x.tipo==='retiro'?'−':x.tipo==='aporte'?'+':''}${esc(fmt(num(x.monto)))}</b><button type="button" class="lk" data-e="${esc(x.id)}">Editar</button><button type="button" class="lk" data-d="${esc(x.id)}">Borrar</button></div></div>`}).join(''):`<div class="empty" style="border-top:1px solid var(--row)">Todavía no hay movimientos en ${esc(lab(sel).split(' ')[0].toLowerCase())}. Empezá por el sueldo o el aporte del mes con el formulario de arriba.</div>`;
   const ms=Array.from({length:6},(_,i)=>addM(sel,-i));
-  $('hist').innerHTML=ms.map(k=>{const a=sumOf(k,'aporte'),c=stockC(k),r=sumOf(k,'retiro'),n=a+c-r,g=goalOf(k),on=k===sel;
+  $('hist').innerHTML=ms.map(k=>{const a=sumOf(k,'aporte'),c=stockC(k),r=sumOf(k,'retiro'),n=a+c-r,g=goalOf(k),on=k===sel,pct=g?Math.max(0,n)/g:null,st=pct==null?'none':pct>=1?'ok':pct>=.5?'mid':'low';
+    return `<button type="button" class="hr${on?' on':''}" data-go="${k}"><span class="hm">${mc(k)}${k.slice(0,4)!==CM.slice(0,4)?' '+k.slice(2,4):''}</span><span class="hv ${n>0?'pos':n<0?'neg':'mut'}">${n>0?'+':''}${esc(fmt(n))}</span><span class="hb"><i class="${st}" style="width:${pct==null?0:Math.min(100,pct*100).toFixed(0)}%"></i></span><span class="hp ${st}">${pct==null?'—':Math.round(pct*100)+' %'}</span><small class="hd">${a?'+'+esc(nfP(a)):''}${c?' · acc. '+esc(nfP(Math.round(c))):''}${r?' · −'+esc(nfP(r)):''}${g?` · meta ${esc(nfP(Math.round(g)))}`:''}</small></button>`;
     return `<tr${on?'':' style="color:var(--ink2)"'}><td${on?' style="font-weight:600;color:var(--ink)"':''}>${mc(k)}${k.slice(0,4)!==CM.slice(0,4)?' '+k.slice(2,4):''}</td><td>${esc(nf(a,0))}</td><td>${esc(nf(Math.round(c),0))}</td><td>${esc(nf(r,0))}</td><td class="${n>0?'pos':n<0?'neg':'mut'}"${on?' style="font-weight:600"':''}>${n>0?'+':''}${esc(nf(n,0))}</td><td>${esc(nf(Math.round(g),0))}</td><td class="${g?n>=g?'pos':on?'acc':'mut':'mut'}">${g?Math.round(Math.max(n,0)/g*100)+'%':'—'}</td></tr>`}).join('');
 }
 
@@ -236,39 +243,51 @@ function donut(parts,tot,center){
 }
 const dleg=(parts,tot)=>parts.map(p=>`<div style="--c:${p.c}"><i></i><span>${esc(p.n)}</span><b>${Math.round(p.v/tot*100)}%</b><em>${esc(kv(p.v))}</em></div>`).join('');
 
-// Señales de venta: reglas simples que define el usuario. Avisan, no recomiendan.
-const SDEF={sl:15,tp:30,tr:20,conc:40,mm:10,near:3};
-const srules=()=>({...SDEF,...(cfg.senales||{})});
-function costOf(tk){ // precio medio de compra por acción, en la moneda de la acción
-  let c=0,n=0,est=0;
-  lotes.filter(l=>tkN(l.ticker)===tk&&String(l.mes)<=CM&&W(l.quien)>0).forEach(l=>{const q=num(l.cant)*W(l.quien);let px=num(l.precio);if(!(px>0)){px=num(cot[tk]?.[l.mes]?.precio);if(px>0)est++}if(px>0){c+=q*px;n+=q}});
-  return n?{px:c/n,est}:null;
+// Señales de venta por momentum técnico (RSI, MACD y medias móviles) sobre precios diarios.
+// Criterio: avisar cuando el impulso se agota con la acción todavía arriba; si ya cayó, no vender: esperar recuperación.
+let DAILY={};try{DAILY=JSON.parse(localStorage.getItem('tdDaily')||'{}')}catch(e){DAILY={}}
+const sma=(a,n)=>a.map((_,i)=>i<n-1?null:a.slice(i-n+1,i+1).reduce((x,y)=>x+y,0)/n);
+const ema=(a,n)=>{const k=2/(n+1),o=[];let e=null;a.forEach((v,i)=>{if(v==null){o.push(null);return}e=e==null?v:v*k+e*(1-k);o.push(e)});return o};
+function rsi(a,n=14){if(a.length<=n)return null;let g=0,l=0;for(let i=1;i<=n;i++){const d=a[i]-a[i-1];d>0?g+=d:l-=d}g/=n;l/=n;for(let i=n+1;i<a.length;i++){const d=a[i]-a[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n}return l===0?100:100-100/(1+g/l)}
+function techOf(tk){
+  const D=DAILY[tk];if(!D||!D.c||D.c.length<60)return null;
+  const c=D.c,n=c.length,p=c[n-1],e12=ema(c,12),e26=ema(c,26),m=c.map((_,i)=>e12[i]-e26[i]),sg=ema(m,9),h=m.map((v,i)=>v-sg[i]);
+  const s50=sma(c,50),s200=n>=200?sma(c,200):null,cross=(dir,k=5)=>{for(let i=n-k;i<n;i++)if(i>0&&(dir<0?h[i-1]>0&&h[i]<=0:h[i-1]<0&&h[i]>=0))return n-1-i;return -1};
+  const r=rsi(c),bear=cross(-1),bull=cross(1),falling=h[n-1]<h[n-2]&&h[n-2]<h[n-3];
+  const a50=s50[n-1],a200=s200?s200[n-1]:null,x50=p/a50-1,x200=a200?p/a200-1:null;
+  const peak=Math.max(...c.slice(-20)),r10=Math.max(...c.slice(-10).map((_,i,arr)=>rsi(c.slice(0,n-9+i))||0));
+  let lvl='ok',t='Sin señal',d='El momentum no da motivos para vender.';
+  if(r>=70&&(bear>=0||falling)){lvl='on';t='Venta: el impulso gira desde arriba';d=`RSI ${nf(r,0)} en sobrecompra y el MACD ${bear>=0?`cruzó a la baja hace ${bear===0?'hoy':bear+' '+(bear===1?'día':'días')}`:'viene perdiendo fuerza 3 días seguidos'}, con la acción ${nf(x50*100,0)} % arriba de su media de 50 días.`}
+  else if(bear>=0&&x50>0.03&&r10>=65){lvl='on';t='Venta: el MACD giró cerca del máximo';d=`El MACD cruzó a la baja hace ${bear===0?'hoy':bear+' '+(bear===1?'día':'días')} después de un RSI de ${nf(r10,0)}, y la acción sigue ${nf(x50*100,0)} % arriba de su media de 50 días.`}
+  else if(r>=70){lvl='near';t='Sobrecompra: atento';d=`RSI ${nf(r,0)}. Suele anticipar una corrección; la señal de venta llega cuando el MACD gire a la baja.`}
+  else if(bear>=0&&p>a50){lvl='near';t='El MACD giró a la baja';d=`Todavía está ${nf(x50*100,0)} % arriba de su media de 50 días. Si además pierde la media, ya sería tarde para vender.`}
+  else if(p<a50&&(r<45||h[n-1]<0)){lvl='wait';t='Tarde para vender: esperar recuperación';d=`Está ${nf(-x50*100,0)} % debajo de su media de 50 días (RSI ${nf(r,0)}).`+(bull>=0?' El MACD ya cruzó al alza: empieza a recuperarse.':' La recuperación se confirma cuando el MACD cruce al alza o vuelva a superar la media de 50.')}
+  return {p,r,mac:h[n-1],bear,bull,x50,x200,a50,a200,golden:s200&&s50[n-1]>a200,lvl,t,d,asof:D.dates?.[n-1]||D.d};
 }
-function senales(){
-  const R=srules(),out=[],tks=tickers(),vals=tks.map(tk=>({tk,v:valAt(tk,CM)||0})),tot=vals.reduce((a,x)=>a+x.v,0),pv=addM(CM,-1),near=num(R.near);
-  const push=(tk,lvl,t,d)=>out.push({tk,lvl,t,d});
-  vals.forEach(({tk,v})=>{
-    if(!(holdAt(tk,CM)>0))return;
-    const r=quote(tk,CM),q=r&&r.q;if(!q)return;const px=num(q.precio),sym=csym(q.mon||cur());
-    const co=costOf(tk);
-    if(co){const g=(px/co.px-1)*100,ref=`${nf(px)} ${sym} vs tu precio medio ${nf(co.px)} ${sym}${co.est?' (estimado con el cierre del mes de compra)':''}`;
-      if(R.sl>0){if(g<=-R.sl)push(tk,'on','Stop loss',`Baja ${nf(-g,1)} % desde tu compra (límite −${R.sl} %): ${ref}.`);else if(g<=-R.sl+near)push(tk,'near','Cerca del stop loss',`Baja ${nf(-g,1)} % (límite −${R.sl} %).`)}
-      if(R.tp>0){if(g>=R.tp)push(tk,'on','Toma de ganancia',`Sube ${nf(g,1)} % desde tu compra (objetivo +${R.tp} %): ${ref}.`);else if(g>=R.tp-near)push(tk,'near','Cerca de la toma de ganancia',`Sube ${nf(g,1)} % (objetivo +${R.tp} %).`)}}
-    if(R.tr>0){const first=lotes.filter(l=>tkN(l.ticker)===tk).map(l=>String(l.mes)).sort()[0];const mx=Math.max(px,...Object.values(cot[tk]||{}).filter(o=>o.mes>=first&&(o.mon||cur())===(q.mon||cur())).map(o=>num(o.precio)));
-      const dd=(1-px/mx)*100;if(mx>px){if(dd>=R.tr)push(tk,'on','Caída desde el máximo',`Está ${nf(dd,1)} % debajo del máximo desde que la tenés (${nf(mx)} ${sym}; límite ${R.tr} %).`);else if(dd>=R.tr-near)push(tk,'near','Cerca del límite de caída',`${nf(dd,1)} % debajo del máximo (${nf(mx)} ${sym}).`)}}
-    if(R.conc>0&&tot){const w=v/tot*100;if(w>R.conc)push(tk,'on','Concentración',`Pesa ${nf(w,0)} % de la cartera (máximo ${R.conc} %). Bajar a ${R.conc} % sería vender ~${fmt(v-tot*R.conc/100)}.`);else if(w>R.conc-near*1.5)push(tk,'near','Cerca del peso máximo',`Pesa ${nf(w,0)} % (máximo ${R.conc} %).`)}
-    if(R.mm>0){const rp=quote(tk,pv),pp=rp&&rp.exact&&rp.q.mon===q.mon?num(rp.q.precio):0;if(pp){const ch=(px/pp-1)*100;if(ch<=-R.mm)push(tk,'on','Caída fuerte en el mes',`−${nf(-ch,1)} % desde el cierre de ${MES[+pv.slice(5)-1]} (límite −${R.mm} %).`);else if(ch<=-R.mm+near)push(tk,'near','Cerca de la caída mensual',`${ch<0?'−':'+'}${nf(Math.abs(ch),1)} % en el mes (límite −${R.mm} %).`)}}
-  });
-  return out.sort((a,b)=>(a.lvl==='on'?0:1)-(b.lvl==='on'?0:1)||a.tk.localeCompare(b.tk));
+async function loadDaily(force){
+  if(!cfg.tdKey)return {err:'key'};
+  const tks=tickers().filter(tk=>holdAt(tk,CM)>0),need=tks.filter(tk=>force||!DAILY[tk]||DAILY[tk].d!==today);
+  let n=0;
+  for(const tk of need){
+    if(n&&n%7===0){toast('Esperando un minuto por el límite del plan gratuito…');await sleep(61000)}n++;
+    try{const j=await td('time_series',{symbol:tk,interval:'1day',outputsize:260});const v=(j.values||[]).slice().reverse();DAILY[tk]={d:today,c:v.map(x=>apiNum(x.close)).filter(x=>x>0),dates:v.map(x=>String(x.datetime).slice(0,10))}}
+    catch(e){if(e.code===429||e.code===401)return {err:e.code};}
+  }
+  try{localStorage.setItem('tdDaily',JSON.stringify(DAILY))}catch(e){}
+  return {n:need.length};
 }
+function senales(){return tickers().filter(tk=>holdAt(tk,CM)>0).map(tk=>({tk,...(techOf(tk)||{lvl:'nodata'})}))}
 function renderSenales(){
-  const S_=senales(),on=S_.filter(x=>x.lvl==='on').length,R=srules(),tks=tickers();
+  const S_=senales(),tks=tickers(),on=S_.filter(x=>x.lvl==='on').length,near=S_.filter(x=>x.lvl==='near').length;
   $('c-scard').classList.toggle('hide',!tks.length);
-  $('s-cnt').innerHTML=on?`<span class="neg">${on} ${on===1?'activa':'activas'}</span>${S_.length>on?` · ${S_.length-on} cerca`:''}`:S_.length?`${S_.length} cerca`:'ninguna activa';
-  $('srows').innerHTML=S_.length?S_.map(x=>`<div class="sig ${x.lvl}"><i></i><div><b>${esc(x.tk)} · ${esc(x.t)}</b><span>${esc(x.d)}</span></div></div>`).join(''):`<div class="empty" style="border:0;padding:6px 0">Ninguna posición toca tus reglas ahora.</div>`;
-  const miss=tks.filter(tk=>holdAt(tk,CM)>0&&!costOf(tk));
-  if(miss.length)$('srows').insertAdjacentHTML('beforeend',`<p class="note" style="margin:6px 0 0">Sin precio de compra para ${esc(miss.join(', '))}: cargalo en la compra (Editar) para el stop loss y la toma de ganancia.</p>`);
-  if(!$('sform').contains(document.activeElement))[['sl'],['tp'],['tr'],['conc'],['mm'],['near']].forEach(([k])=>$('s-'+k).value=nf(num(R[k]),0));
+  $('s-cnt').innerHTML=on?`<span class="neg">${on} de venta</span>${near?` · ${near} atento`:''}`:near?`${near} atento`:S_.some(x=>x.lvl!=='nodata')?'ninguna de venta':'';
+  const order={on:0,near:1,wait:2,ok:3,nodata:4};
+  const chip=(l,v,cls)=>`<span class="ti ${cls||''}"><small>${l}</small>${v}</span>`;
+  $('srows').innerHTML=S_.sort((a,b)=>order[a.lvl]-order[b.lvl]).map(x=>x.lvl==='nodata'?`<div class="sig nodata"><i></i><div><b>${esc(x.tk)}</b><span>Sin precios diarios todavía. Tocá “Actualizar indicadores”.</span></div></div>`:
+    `<div class="sig ${x.lvl}"><i></i><div><b>${esc(x.tk)} · ${esc(x.t)}</b><span>${esc(x.d)}</span>
+      <div class="tis">${chip('RSI',nf(x.r,0),x.r>=70?'hot':x.r<=30?'cold':'')}${chip('MACD',x.mac>=0?'↑ alcista':'↓ bajista',x.mac>=0?'up':'dn')}${chip('vs media 50',(x.x50>=0?'+':'−')+nf(Math.abs(x.x50*100),0)+' %',x.x50>=0?'up':'dn')}${x.x200!=null?chip('vs media 200',(x.x200>=0?'+':'−')+nf(Math.abs(x.x200*100),0)+' %',x.x200>=0?'up':'dn'):''}</div></div></div>`).join('')||'';
+  const last=S_.map(x=>x.asof).filter(Boolean).sort().pop();
+  $('s-asof').textContent=last?`Precios diarios al ${dm(last)}`:'';
   return S_;
 }
 function renderCartera(){
@@ -294,7 +313,7 @@ function renderCartera(){
     $('sec-list').innerHTML=[...new Set([...Object.values(SEC_DEF),...tks.map(secOf)])].filter(x=>x!==SIN).sort().map(x=>`<option value="${esc(x)}">`).join('');
   }
   $('c-tcard').classList.toggle('hide',!tks.length);$('c-vcard').classList.toggle('hide',!tks.length);$('upd').classList.toggle('hide',!tks.length);
-  const sg=renderSenales(),sgOf=tk=>sg.some(x=>x.tk===tk&&x.lvl==='on')?'on':sg.some(x=>x.tk===tk)?'near':'';
+  const sg=renderSenales(),sgOf=tk=>(sg.find(x=>x.tk===tk&&(x.lvl==='on'||x.lvl==='near'))||{}).lvl||'';
   $('prows').innerHTML=vals.map(({tk})=>{const n=holdAt(tk,CM),r=quote(tk,CM),q=r&&r.q,v=q?qVal(q,n):null,rp=quote(tk,pv),pp=rp&&rp.exact&&rp.q.mon===q?.mon?num(rp.q.precio):0,ch=q&&pp?(num(q.precio)/pp-1)*100:null;
     return `<tr><td style="font-weight:600">${esc(tk)}${sgOf(tk)?`<i class="sdot ${sgOf(tk)}" title="Tiene señales"></i>`:''}</td><td class="mut">${PRIV?MASK:esc(nf(n,4))}</td><td style="color:var(--ink2)">${q?esc(nf(num(q.precio)))+' '+esc(csym(q.mon||cur())):'<span class="neg">falta</span>'}</td><td style="font-weight:600">${v!=null?esc(fmt(v)):'—'}</td><td class="${ch==null?'mut':ch>=0?'pos':'neg'}">${ch==null?'—':(ch>=0?'+':'−')+nf(Math.abs(ch),1)+'%'}</td></tr>`}).join('');
   const fxm={};tks.forEach(tk=>{const q=quote(tk,CM)?.q;if(q&&q.mon&&q.mon!==cur()&&!fxm[q.mon]&&fxOf(q)>0)fxm[q.mon]=fxOf(q)});const fx=Object.entries(fxm).map(([m,v])=>`1 ${m} = ${nf(v,4)} ${csym(cur())}`);
@@ -411,6 +430,7 @@ async function updateQuotes(){
       if(px>0&&!cot[tk]?.[CM]?.manual)rows.push({household_id:HID,ticker:tk,mes:CM,precio:px,mon,fx:fx(CM),fecha:String(q.datetime||today).slice(0,10),fuente:'Twelve Data',manual:false,updated_at:new Date().toISOString()});
     }
     if(rows.length){const{error}=await sb.from('cotiz').upsert(rows,{onConflict:'household_id,ticker,mes'});if(error)throw error;await loadTable('cotiz');render()}
+    toast('Buscando precios diarios para los indicadores…');await loadDaily(false);render();
     toast(`Se guardaron ${rows.length} cotizaciones.`+(miss.length?` Sin datos: ${miss.join(', ')}.`:''),!!miss.length);
   }catch(e){
     toast(e.code===429?'Se alcanzó el límite del plan gratuito de Twelve Data. Probá más tarde.':e.code===401?'La clave de Twelve Data no es válida.':'No se pudieron actualizar las cotizaciones: '+(e.message||e),true);
@@ -438,11 +458,21 @@ document.addEventListener('click',e=>{const b=e.target.closest('.who[data-for] b
 const monthOpts=(from,to)=>{const o=[];for(let i=from;i>=to;i--){const k=addM(CM,i);o.push(`<option value="${k}">${labS(k)}</option>`)}return o.join('')};
 $('mesm').innerHTML=monthOpts(3,-24);$('mesm').value=sel;
 $('p-mes').innerHTML=monthOpts(0,-180);$('q-mes').innerHTML=monthOpts(0,-24);
-const saveLabel=()=>{if(!editing)$('save').textContent='Guardar '+({aporte:'aporte',retiro:'retiro',invertir:'pase a inversiones'}[document.querySelector('input[name=tipo]:checked').value])};
+function mPrev(){
+  const t=document.querySelector('input[name=tipo]:checked').value,m=num($('monto').value),mes=$('mesm').value,q=$('quien').value||'j',nm_=who(q);
+  $('form').dataset.tipo=t;$('sgn').textContent=t==='retiro'?'−':t==='aporte'?'+':'↗';
+  const amt=m>0?`<b>${esc(fmt(m))}</b>`:'el monto';
+  $('mprev').innerHTML={aporte:`Vas a <b class="pos">sumar</b> ${amt} al ahorro de <b>${esc(lab(mes))}</b>${q==='j'?' en conjunto':` a nombre de <b>${esc(nm_)}</b>`}.`,
+    retiro:`Vas a <b class="neg">restar</b> ${amt} del ahorro de <b>${esc(lab(mes))}</b>${q==='j'?' en conjunto':` (lo sacó <b>${esc(nm_)}</b>)`}.`,
+    invertir:`${amt} del ahorro <b class="acc">pasa a acciones</b> en <b>${esc(lab(mes))}</b>. El total no cambia; acordate de anotar la compra en <a href="#cartera">Cartera</a>.`}[t];
+}
+const saveLabel=()=>{if(!editing)$('save').textContent='Guardar '+({aporte:'aporte',retiro:'retiro',invertir:'pase a inversiones'}[document.querySelector('input[name=tipo]:checked').value]);mPrev()};
+$('form').addEventListener('input',mPrev);$('form').addEventListener('change',mPrev);$('form').addEventListener('click',e=>{if(e.target.closest('.who'))setTimeout(mPrev,0)});
+{const h=$('mhelp');let seen=null;try{seen=localStorage.getItem('mhelp')}catch(e){}h.open=seen!=='0';h.addEventListener('toggle',()=>{try{localStorage.setItem('mhelp',h.open?'1':'0')}catch(e){}})}
 document.querySelectorAll('input[name=tipo]').forEach(r=>r.addEventListener('change',saveLabel));
 function resetForm(){editing=null;$('monto').value='';$('nota').value='';whoChips('quien',me()||'j');$('cancel').classList.add('hide');$('fh').textContent='Nuevo movimiento';saveLabel()}
 const fillQuien=v=>whoChips('quien',v);
-$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)$('monto').value=nf(num($('monto').value)+ +b.dataset.a,2)});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){$('monto').value=nf(num($('monto').value)+ +b.dataset.a,2);mPrev()}});
 $('mclr').onclick=()=>{$('monto').value='';$('monto').focus()};
 const go=k=>{sel=k;if(!editing&&[...$('mesm').options].some(o=>o.value===k))$('mesm').value=k;render()};
 $('prev').onclick=()=>go(addM(sel,-1));
@@ -544,11 +574,8 @@ $('upd').onclick=updateQuotes;
 const privUI=()=>{document.body.classList.toggle('priv',PRIV);const b=$('privb');b.setAttribute('aria-pressed',PRIV);b.setAttribute('aria-label',PRIV?'Mostrar montos':'Ocultar montos');b.title=PRIV?'Mostrar montos':'Ocultar montos';b.innerHTML=PRIV?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.9 9.9 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.6 3.3M6.6 6.6C4.4 8.1 3 12 3 12s4 6 9 6c1.6 0 3-.4 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="3"/></svg>'};
 $('privb').onclick=()=>{PRIV=!PRIV;try{localStorage.setItem('priv',PRIV?'1':'0')}catch(e){}privUI();render();toast(PRIV?'Montos ocultos en este dispositivo.':'Montos visibles.')};
 privUI();
-$('sform').addEventListener('submit',async e=>{
-  e.preventDefault();const m={};
-  for(const k of Object.keys(SDEF)){const v=$('s-'+k).value.trim();const n=v===''?SDEF[k]:num(v);if(!(n>=0)||n>100){toast('Revisá los valores: entre 0 y 100.',true);$('s-'+k).focus();return}m[k]=n}
-  try{await saveCfg({senales:m});toast('Reglas guardadas.');render()}catch(err){toast('No se pudieron guardar: '+err.message,true)}
-});
+$('s-upd').onclick=async()=>{const b=$('s-upd');b.disabled=true;toast('Buscando precios diarios…');const r=await loadDaily(true);b.disabled=false;
+  if(r.err==='key')toast('Falta la clave de Twelve Data: cargala en Hogar.',true);else if(r.err===429)toast('Se alcanzó el límite del plan gratuito de Twelve Data. Probá más tarde.',true);else if(r.err===401)toast('La clave de Twelve Data no es válida.',true);else toast('Indicadores actualizados.');render()};
 $('secform').addEventListener('submit',async e=>{
   e.preventDefault();
   const m={...(cfg.sectores||{})};
