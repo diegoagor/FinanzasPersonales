@@ -75,6 +75,8 @@ const useRet=()=>{try{return localStorage.getItem('fc_ret')!=='0'}catch(e){retur
 // Valor de una compra: con el precio que se pagó si está cargado; si no, con el cierre del mes.
 const lotVal=l=>{const r=quote(tkN(l.ticker),l.mes);if(!r)return null;const px=num(l.precio);if(px>0){const fx=fxOf(r.q);return fx>0?num(l.cant)*px*fx:null}return qVal(r.q,num(l.cant))};
 // Compras pagadas con ahorro: tienen una salida de liquidez vinculada (movs.lote_id). Se compensan exacto y no cuentan como ahorro nuevo.
+// "A inversiones" viejo (sin vincular) del mismo mes que una compra: el de la misma persona y monto más parecido.
+const legacyFor=l=>{const c=movs.filter(x=>x.tipo==='invertir'&&!x.lote_id&&ymOf(x)===l.mes);if(!c.length)return null;const v=lotVal(l)||0;return c.sort((a,b)=>((a.quien||'j')===(l.quien||'j')?0:1)-((b.quien||'j')===(l.quien||'j')?0:1)||Math.abs(num(a.monto)-v)-Math.abs(num(b.monto)-v))[0]};
 const linkOf=id=>movs.find(x=>x.lote_id&&String(x.lote_id)===String(id));
 const buys=(ym,q)=>lotes.filter(l=>l.mes===ym&&(!q||(l.quien||'j')===q));
 const buyVal=(ym,q)=>buys(ym,q).reduce((a,l)=>a+(lotVal(l)||0)*(q?1:W(l.quien)),0);
@@ -370,7 +372,7 @@ function renderCartera(){
   $('c-bars').innerHTML=bm.map((k,i)=>`<div><em>${bv[i]?(PRIV?MASK:esc(nf(bv[i]/1000,1))+'k'):''}</em><i class="${k===CM?'on':''}" style="height:${bv[i]?Math.max(4,Math.round((bv[i]-bmn)/(bmx-bmn||1)*46)):0}px"></i><small>${mc(k)}</small></div>`).join('');
   const ls=lotes.filter(l=>visible(l.quien)).sort((a,b)=>String(b.mes).localeCompare(a.mes));
   $('lsum').textContent=`Compras · ${ls.length}`;
-  $('lrows').innerHTML=ls.length?ls.map(l=>`<div class="row"><span><b style="font-weight:600">${esc(tkN(l.ticker))}</b>${(()=>{const lk=linkOf(l.id);return lk?`<span class="srcb ah">del ahorro ${esc(fmt(num(lk.monto)))}</span>`:movs.some(x=>x.tipo==='invertir'&&!x.lote_id&&ymOf(x)===l.mes)?`<span class="srcb old" title="Hay un pase a inversiones cargado a mano ese mes">pase manual</span>`:`<span class="srcb nu">plata nueva</span>`})()}<span class="mut"> · ${PRIV?MASK:esc(nf(num(l.cant),4))} acc.${num(l.precio)>0?' a '+esc(nf(num(l.precio)))+' '+esc(csym(cot[tkN(l.ticker)]?.[CM]?.mon||'USD')):''} · </span>${tag(l.quien)}</span><span>${esc(mc(l.mes))} ${esc(String(l.mes).slice(0,4))}<button type="button" class="lk" data-le="${esc(l.id)}">Editar</button><button type="button" class="lk" data-ld="${esc(l.id)}">Borrar</button></span></div>`).join(''):'<div class="empty" style="border-top:1px solid var(--row)">Registrá cada compra con su ticker, cantidad y mes.</div>';
+  $('lrows').innerHTML=ls.length?ls.map(l=>`<div class="row"><span><b style="font-weight:600">${esc(tkN(l.ticker))}</b>${(()=>{const lk=linkOf(l.id);return lk?`<span class="srcb ah">del ahorro ${esc(fmt(num(lk.monto)))}</span>`:legacyFor(l)?`<button type="button" class="srcb old" data-lk="${esc(l.id)}" title="Une el “A inversiones” cargado a mano ese mes con esta compra">pase manual · Vincular</button>`:`<span class="srcb nu">plata nueva</span>`})()}<span class="mut"> · ${PRIV?MASK:esc(nf(num(l.cant),4))} acc.${num(l.precio)>0?' a '+esc(nf(num(l.precio)))+' '+esc(csym(cot[tkN(l.ticker)]?.[CM]?.mon||'USD')):''} · </span>${tag(l.quien)}</span><span>${esc(mc(l.mes))} ${esc(String(l.mes).slice(0,4))}<button type="button" class="lk" data-le="${esc(l.id)}">Editar</button><button type="button" class="lk" data-ld="${esc(l.id)}">Borrar</button></span></div>`).join(''):'<div class="empty" style="border-top:1px solid var(--row)">Registrá cada compra con su ticker, cantidad y mes.</div>';
   const qs=[];for(const tk of Object.keys(cot).sort())for(const ym of Object.keys(cot[tk]).sort().reverse())qs.push(cot[tk][ym]);
   $('qrows').innerHTML=qs.map(q=>{const mon=q.mon||cur();return `<tr><td style="font-weight:600">${esc(q.ticker)}</td><td>${esc(mc(q.mes))} ${esc(q.mes.slice(2,4))}</td><td>${esc(nf(num(q.precio)))} ${esc(csym(mon))}</td><td class="mut">${mon===cur()?'—':num(q.fx)>0?esc(nf(num(q.fx),4)):'<span class="neg">falta</span>'}</td><td class="mut">${q.manual?'a mano':esc(q.fuente||'—')}</td></tr>`}).join('')||'<tr><td colspan="5" class="mut">Todavía no hay cotizaciones.</td></tr>';
   const qt=$('q-tk'),qv=qt.value;qt.innerHTML=tks.map(t=>`<option>${esc(t)}</option>`).join('');if(tks.includes(qv))qt.value=qv;
@@ -671,6 +673,12 @@ $('pform').addEventListener('submit',async e=>{
   toast(`Compra registrada: ${nf(q,4)} ${tk} en ${lab(mes)}${src==='ahorro'?` · salieron ${fmt(tot)} de la liquidez`:' · cuenta como ahorro nuevo'}.`+(cfg.tdKey?' Tocá “Actualizar” para traer los precios.':''));reload('lotes');reload('movs');
 });
 $('lrows').addEventListener('click',async e=>{
+  const lkb=e.target.closest('[data-lk]');
+  if(lkb){const l=lotes.find(x=>String(x.id)===lkb.dataset.lk),m=l&&legacyFor(l);if(!m)return;
+    if(!confirm(`Vincular el “A inversiones” de ${fmt(num(m.monto))} (${lab(m.mes)}${m.nota?' · '+m.nota:''}) con la compra de ${tkN(l.ticker)}? Desde ahí se edita junto con la compra.`))return;
+    const{error}=await sb.from('movs').update({lote_id:l.id}).eq('id',m.id);
+    if(error){toast(/lote_id/.test(error.message||'')?'Falta correr supabase/migrations/005_movs_lote.sql.':'No se pudo vincular: '+error.message,true);return}
+    toast('Vinculado: ahora se edita desde la compra.');reload('movs');return}
   const le=e.target.closest('[data-le]');
   if(le){const l=lotes.find(x=>String(x.id)===le.dataset.le);if(!l)return;lEdit=l.id;
     $('p-tk').value=tkN(l.ticker);$('p-q').value=nf(num(l.cant),4);$('p-px').value=num(l.precio)>0?nf(num(l.precio),2):'';
