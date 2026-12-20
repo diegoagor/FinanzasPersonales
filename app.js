@@ -127,13 +127,30 @@ function renderResumen(){
   forecast();
   const[y,m]=sel.split('-').map(Number),q=Math.floor((m-1)/3),qm=[0,1,2].map(i=>y+'-'+pad(q*3+i+1));
   const qv=qm.reduce((a,k)=>a+saved(k),0),gM=goalOf(sel),gT=qm.reduce((a,k)=>a+goalOf(k),0);
-  const bar=(t,v,g)=>`<div><div class="prog"><span>${esc(t)}</span><span><b>${esc(fmt(Math.max(v,0)))}</b><span class="mut"> / ${g?esc(fmt(g))+' · '+Math.round(Math.max(v,0)/g*100)+'%':'sin meta'}</span></span></div><div class="bar"><i style="width:${g?Math.min(100,Math.max(v,0)/g*100).toFixed(1):0}%"></i></div></div>`;
-  const per=[...activos().map(u=>u.id),'j'].map(k=>({k,g:goalOf(sel,k),v:saved(sel,k)})).filter(o=>o.g||o.v);
-  $('r-goals').innerHTML=bar(cap(MES[m-1]),nm,gM)+bar(`Trimestre ${MC[q*3]}–${MC[q*3+2]}`,qv,gT)+
-    (per.length?`<div class="duo">${per.map(o=>`<div class="pill${o.k===me()?' mine':''}" style="--c:${colorOf(o.k)}"><span>${tag(o.k)}</span><b class="${o.g&&o.v>=o.g?'pos':''}">${esc(nf(Math.round(o.v),0))}${o.g?' / '+esc(fmt(o.g)):' '+esc(csym(cur()))}</b></div>`).join('')}</div>`:'');
+  $('r-goals').innerHTML=gbar(cap(MES[m-1]),[sel])+gbar(`Trimestre ${MC[q*3]}–${MC[q*3+2]}`,qm)+heat();
   const nx=Array.from({length:6},(_,i)=>addM(CM,i+1)),gv=nx.map(k=>goalOf(k)),mx=Math.max(...gv);
   $('r-next-t').textContent=gv.some(Boolean)?fmt(gv.reduce((a,b)=>a+b,0))+' en 6 meses':'sin metas';
   $('r-next').innerHTML=nx.map((k,i)=>`<div class="${mx>0&&gv[i]===mx&&gv.filter(x=>x===mx).length===1?'hi':''}"><small>${mc(k)}</small><b>${esc(nf(Math.round(gv[i]),0))}</b></div>`).join('');
+}
+
+/* Metas: barra repartida por persona, con una marca donde está la meta y lo que sobra o falta. */
+function gbar(t,ks){
+  const per=[...activos().map(u=>u.id),'j'].map(k=>({k,v:Math.max(0,ks.reduce((a,m)=>a+saved(m,k),0)),g:ks.reduce((a,m)=>a+goalOf(m,k),0)})).filter(o=>o.v||o.g);
+  const V=Math.max(0,ks.reduce((a,m)=>a+saved(m),0)),G=ks.reduce((a,m)=>a+goalOf(m),0),sc=Math.max(V,G,1),pv=per.reduce((a,o)=>a+o.v,0)||1;
+  const st=!G?'<span class="mut">sin meta</span>':V>=G?`<span class="pos">+${esc(fmt(V-G))} sobre la meta</span>`:`<span class="neg">faltan ${esc(fmt(G-V))}</span>`;
+  return `<div class="gb"><div class="prog"><span>${esc(t)}</span><span><b>${esc(fmt(V))}</b><span class="mut"> / ${G?esc(fmt(G))+' · <b style="color:var(--ink)">'+Math.round(V/G*100)+'%</b>':'—'}</span></span></div>
+    <div class="gbar">${per.filter(o=>o.v).map(o=>`<i style="width:${(o.v/pv*V/sc*100).toFixed(2)}%;background:${colorOf(o.k)}"></i>`).join('')}${G?`<span class="gm" style="left:${(G/sc*100).toFixed(2)}%"></span>`:''}</div>
+    <div class="gl">${per.map(o=>`<span><i style="background:${colorOf(o.k)}"></i>${esc(who(o.k).replace('En conjunto','Juntos'))} <b class="${o.g&&o.v>=o.g?'pos':''}">${esc(nf(Math.round(o.v),0))}</b>${o.g?'<span class="mut">/'+esc(nf(Math.round(o.g),0))+'</span>':''}</span>`).join('')}<span class="st">${st}</span></div></div>`;
+}
+/* Últimos 12 meses hasta el elegido, coloreados por cumplimiento. */
+function heat(){
+  const ks=Array.from({length:12},(_,i)=>addM(sel,i-11));let racha=0;
+  const first=[...movs.map(ymOf),...lotes.map(l=>String(l.mes))].sort()[0]||CM;
+  const cells=ks.map(k=>{const v=saved(k),g=k<first?0:goalOf(k),p=g?v/g:null;const c=p==null?(v>0?'h-ok':'h-0'):p>=1.5?'h-top':p>=1?'h-ok':p>=.5?'h-mid':'h-low';
+    return {k,c,p,v,g}});
+  for(let i=cells.length-1;i>=0;i--){const x=cells[i];if(x.k>CM)continue;if(x.p!=null&&x.p>=1)racha++;else break}
+  return `<div class="gb"><div class="prog"><span style="white-space:nowrap">Últimos 12 meses</span><span class="mut">${racha?`<b class="pos">${racha} ${racha===1?'mes':'meses'}</b> seguidos`:'<span class="hk"><i class="h-low"></i>&lt;50% <i class="h-mid"></i>&lt;100% <i class="h-ok"></i>✓</span>'}</span></span></div>
+    <div class="heat">${cells.map(x=>`<button type="button" class="${x.c}${x.k===sel?' on':''}" data-go="${x.k}" title="${esc(mc(x.k))}: ${esc(fmt(x.v))}${x.g?' de '+esc(fmt(x.g)):''}"><b>${x.p==null?'—':x.p>=1?'✓':Math.round(x.p*100)+'%'}</b><small>${mc(x.k)}</small></button>`).join('')}</div></div>`;
 }
 
 function forecast(){
@@ -353,6 +370,21 @@ $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
 $('mclr').onclick=()=>{$('monto').value='';$('monto').focus()};
 const go=k=>{sel=k;if(!editing&&[...$('mesm').options].some(o=>o.value===k))$('mesm').value=k;render()};
 $('prev').onclick=()=>go(addM(sel,-1));
+/* Selector rápido: año y cuadrícula de meses, con lo ahorrado y si se cumplió la meta. */
+let pickY=null;
+function drawPick(){
+  const first=[...movs.map(ymOf),...lotes.map(l=>String(l.mes))].sort()[0]||CM;
+  const cl=k=>{const v=saved(k),g=goalOf(k);if(k>CM||k<first)return 'fut';if(!g)return v>0?'h-ok':'h-0';const p=v/g;return p>=1.5?'h-top':p>=1?'h-ok':p>=.5?'h-mid':'h-low'};
+  $('mpick').innerHTML=`<div class="mp-h"><button type="button" data-py="-1" aria-label="Año anterior">‹</button><b>${pickY}</b><button type="button" data-py="1" aria-label="Año siguiente">›</button></div>
+    <div class="mp-g">${MC.map((n,i)=>{const k=pickY+'-'+pad(i+1),v=saved(k);return `<button type="button" data-go="${k}" class="${k===sel?'on ':''}${k===CM?'now ':''}"><span class="dot ${cl(k)}"></span><b>${n}</b><small>${k<=CM&&v?esc(nf(v/1000,Math.abs(v)<1e4?1:0))+'k':''}</small></button>`}).join('')}</div>
+    <button type="button" class="mp-today" data-go="${CM}">Ir al mes actual</button>`;
+}
+$('mes').onclick=e=>{e.stopPropagation();const p=$('mpick');if(!p.classList.contains('hide')){p.classList.add('hide');return}pickY=+sel.slice(0,4);drawPick();p.classList.remove('hide')};
+document.addEventListener('click',e=>{
+  const py=e.target.closest('[data-py]');if(py){e.stopPropagation();pickY+=+py.dataset.py;drawPick();return}
+  const g=e.target.closest('[data-go]');if(g){$('mpick').classList.add('hide');go(g.dataset.go);return}
+  if(!e.target.closest('#mpick'))$('mpick').classList.add('hide');
+});
 $('next').onclick=()=>go(addM(sel,1));
 $('cancel').onclick=resetForm;
 $('form').addEventListener('submit',async e=>{
