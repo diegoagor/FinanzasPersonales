@@ -424,8 +424,8 @@ $('rows').addEventListener('click',async e=>{
 
 /* ---------- eventos: cartera ---------- */
 let lEdit=null;
-const pReset=()=>{lEdit=null;$('p-tk').value='';$('p-q').value='';$('psave').textContent='Guardar compra';$('pcancel').classList.add('hide');$('pform').classList.add('hide')};
-$('padd').onclick=()=>{if(lEdit){pReset();return}$('pform').classList.toggle('hide');if(!$('pform').classList.contains('hide'))$('p-tk').focus()};
+const pReset=()=>{lEdit=null;$('p-tk').value='';$('p-q').value='';$('psave').textContent='Guardar compra';$('pform').classList.add('hide');$('padd').textContent='+ Registrar compra'};
+$('padd').onclick=()=>{if(lEdit||!$('pform').classList.contains('hide')){pReset();return}$('pform').classList.remove('hide');$('padd').textContent='Cancelar';$('p-tk').focus()};
 $('pcancel').onclick=pReset;
 $('pform').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -448,7 +448,7 @@ $('lrows').addEventListener('click',async e=>{
     $('p-tk').value=tkN(l.ticker);$('p-q').value=nf(num(l.cant),4);
     if(![...$('p-mes').options].some(o=>o.value===l.mes))$('p-mes').insertAdjacentHTML('afterbegin',`<option value="${esc(l.mes)}">${esc(lab(l.mes))}</option>`);
     $('p-mes').value=l.mes;whoChips('p-who',l.quien||'j');
-    $('psave').textContent='Guardar cambios';$('pcancel').classList.remove('hide');$('pform').classList.remove('hide');$('pform').scrollIntoView({block:'center',behavior:'smooth'});return}
+    $('psave').textContent='Guardar cambios';$('padd').textContent='Cancelar';$('pform').classList.remove('hide');$('pform').scrollIntoView({block:'center',behavior:'smooth'});return}
   const de=e.target.closest('[data-ld]');if(!de)return;
   if(de.dataset.c!=='1'){de.dataset.c='1';de.textContent='¿Seguro?';de.style.color='var(--neg)';setTimeout(()=>{if(de.isConnected){de.dataset.c='';de.textContent='Borrar';de.style.color=''}},3000);return}
   const{error}=await sb.from('lotes').delete().eq('id',de.dataset.ld);
