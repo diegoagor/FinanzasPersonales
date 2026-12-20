@@ -166,3 +166,8 @@ details[open]>summary::after{transform:rotate(-90deg)}
 
 .hitos table td,.hitos table th{font-size:11.5px;padding:4px 0}
 .hitos table td b{font-weight:600}
+.retl{font-size:11px;margin-top:6px;display:flex;justify-content:flex-end}
+.retl .lk{font-size:11px;color:var(--mut)}
+.hitos details{border-top:1px solid var(--line);margin-top:8px}
+.hitos summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0 4px}
+.hitos summary::-webkit-details-marker{display:none}

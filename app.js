@@ -59,6 +59,11 @@ const qVal=(q,n)=>{const p=num(q.precio),fx=fxOf(q);return p>0&&fx>0?n*p*fx:null
 const valAt=(tk,ym)=>{const n=holdAt(tk,ym);if(!n)return 0;const r=quote(tk,ym);return r?qVal(r.q,n):null};
 const stockAt=ym=>{let v=0,miss=0;for(const tk of tickers()){const x=valAt(tk,ym);if(x==null)miss++;else v+=x}return{v,miss}};
 const cartera=()=>stockAt(CM).v;
+// Retorno medio de la cartera en los últimos 12 meses (ponderado por tiempo: las compras nuevas no cuentan como ganancia).
+const valHold=(hy,py)=>{let v=0;for(const tk of tickers()){const n=holdAt(tk,hy);if(!n)continue;const r=quote(tk,py);const x=r?qVal(r.q,n):null;if(x==null)return null;v+=x}return v};
+function retorno(){let f=1,n=0;for(let i=11;i>=0;i--){const m=addM(CM,-i),p=addM(m,-1),a=valHold(p,p),b=valHold(p,m);if(a>0&&b!=null){f*=b/a;n++}}
+  if(n<3)return null;const mens=Math.pow(f,1/n)-1;return{mens,anual:Math.pow(1+mens,12)-1,n}}
+const useRet=()=>{try{return localStorage.getItem('fc_ret')!=='0'}catch(e){return true}};
 // Compras de acciones como aporte: cada compra vale cantidad × cotización de ese mes.
 // Si en el mes se registró plata "pasada a inversiones", esa parte ya estaba contada y no se suma dos veces.
 const lotVal=l=>{const r=quote(tkN(l.ticker),l.mes);return r?qVal(r.q,num(l.cant)):null};
@@ -136,9 +141,11 @@ function forecast(){
   const cash=cashUp('9999-12'),cart=cartera(),N=12,T=24;
   const ms=Array.from({length:T+1},(_,i)=>addM(CM,i-N));
   const past=ms.slice(0,N).map(k=>cashUp(k)+stockAt(k).v);past.push(cash+cart);
-  const S=[{p:1,c:'#5AA9FF'},{p:.75,c:'#7B8FB8'},{p:.5,c:'#F5A35C'}].map(s=>{let c=cash;const v=[c+cart];for(let i=1;i<=N;i++){c+=goalOf(ms[N+i])*s.p;v.push(c+cart)}return{...s,v}});
+  const R=retorno(),gr=R&&useRet()?1+R.mens:1,stk=i=>cart*Math.pow(gr,i);
+  $('r-ret').innerHTML=R?`<button type="button" class="lk" id="r-rett" title="Retorno medio de las acciones en los últimos ${R.n} meses">Acciones ${useRet()?`<b class="${R.anual>=0?'pos':'neg'}">${R.anual>=0?'+':'−'}${nf(Math.abs(R.anual*100),1)} %/año</b>`:'<b>sin retorno</b>'}</button>`:'<span class="mut">Acciones sin cambio de valor</span>';
+  const S=[{p:1,c:'#5AA9FF'},{p:.75,c:'#7B8FB8'},{p:.5,c:'#F5A35C'}].map(s=>{let c=cash;const v=[c+cart];for(let i=1;i<=N;i++){c+=goalOf(ms[N+i])*s.p;v.push(c+stk(i))}return{...s,v}});
   $('r-range').textContent=`${mc(ms[0])} ${ms[0].slice(2,4)} – ${mc(ms[T])} ${ms[T].slice(2,4)}`;
-  hitos(cash,cart);
+  hitos(cash,cart,stk);
   $('r-leg').innerHTML=`<div><small><i style="background:#E7EBF2"></i>Hoy</small><b>${esc(fmt(cash+cart))}</b></div>`+S.map(s=>`<div><small><i style="background:${s.c}"></i>${s.p*100}%</small><b>${esc(fmt(s.v[N]))}</b></div>`).join('');
     const W=svg.clientWidth||326,H=170,pt=8,pb=22;
   const all=[...past,...S.flatMap(s=>s.v)],mn=Math.min(...all),mx=Math.max(...all,mn+1),pad_=(mx-mn)*.08,lo=mn-pad_,hi=mx+pad_;
@@ -156,15 +163,16 @@ function forecast(){
 /* Próximos escalones (10k, 25k, 50k, 100k…): mes en que se llega con cada escenario, cumpliendo las metas al 100/75/50 %.
    Las acciones se toman a su valor de hoy (sin suponer subidas ni bajadas). */
 const ESC=[10e3,25e3,50e3,75e3,100e3,150e3,200e3,250e3,300e3,400e3,500e3,750e3,1e6,1.5e6,2e6];
-function hitos(cash,cart){
+function hitos(cash,cart,stk){
   const el=$('r-hitos');if(!el)return;const tot=cash+cart,next=ESC.filter(v=>v>tot).slice(0,3);
   if(!next.length){el.innerHTML='';return}
   const H=360,P=[1,.75,.5];
-  const when=P.map(p=>{let c=cash;const r={};for(let i=1;i<=H&&Object.keys(r).length<next.length;i++){c+=goalOf(addM(CM,i))*p;next.forEach(v=>{if(r[v]==null&&c+cart>=v)r[v]=i})}return r});
+  const when=P.map(p=>{let c=cash;const r={};for(let i=1;i<=H&&Object.keys(r).length<next.length;i++){c+=goalOf(addM(CM,i))*p;next.forEach(v=>{if(r[v]==null&&c+stk(i)>=v)r[v]=i})}return r});
   const k=v=>v>=1e6?nf(v/1e6,v%1e6?1:0)+'M':nf(v/1e3,0)+'k';
   const cell=i=>i==null?'<td class="mut">más de 30 años</td>':`<td><b>${mc(addM(CM,i))} ${addM(CM,i).slice(2,4)}</b> <span class="mut">${i<12?i+' m':nf(i/12,1)+' a'}</span></td>`;
-  el.innerHTML=`<div class="ch" style="margin:8px 0 2px"><span class="lbl">Próximos escalones</span><span class="mut" style="font-size:10.5px">faltan ${esc(fmt(next[0]-tot))} para ${k(next[0])}</span></div>
-    <table><thead><tr><th>Escalón</th><th>100%</th><th>75%</th><th>50%</th></tr></thead><tbody>${next.map(v=>`<tr><td><b>${k(v)}</b></td>${when.map(r=>cell(r[v])).join('')}</tr>`).join('')}</tbody></table>`;
+  const f=when[0][next[0]],open=el.querySelector('details')?.open;
+  el.innerHTML=`<details${open?' open':''}><summary><span class="lbl">¿Cuándo llego a ${k(next[0])}?</span><span class="mut" style="font-size:11px">${f!=null?`<b style="color:var(--ink)">${mc(addM(CM,f))} ${addM(CM,f).slice(2,4)}</b> al 100% · `:''}faltan ${esc(fmt(next[0]-tot))}</span></summary>
+    <table><thead><tr><th>Escalón</th><th>100%</th><th>75%</th><th>50%</th></tr></thead><tbody>${next.map(v=>`<tr><td><b>${k(v)}</b></td>${when.map(r=>cell(r[v])).join('')}</tr>`).join('')}</tbody></table></details>`;
 }
 
 const ICON={aporte:['M12 19V5M5 12l7-7 7 7','var(--pos)'],retiro:['M12 5v14M5 12l7 7 7-7','var(--neg)'],invertir:['M3 17l6-6 4 4 8-8M15 7h6v6','var(--acc)']};
@@ -483,6 +491,7 @@ $('imp').addEventListener('change',async e=>{
 });
 document.querySelectorAll('.out').forEach(b=>b.onclick=async()=>{await sb.auth.signOut();try{localStorage.removeItem('hid')}catch(e){}location.hash='';location.reload()});
 new ResizeObserver(()=>forecast()).observe($('fsvg'));
+document.addEventListener('click',e=>{if(e.target.closest('#r-rett')){try{localStorage.setItem('fc_ret',useRet()?'0':'1')}catch(x){}forecast()}});
 
 /* ---------- ingreso ---------- */
 const authErr=e=>{const c=e?.code||'',m=e?.message||String(e);
