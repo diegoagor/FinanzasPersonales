@@ -89,6 +89,15 @@
         <div class="big" id="r-total">—</div>
         <div class="trio"><div><small id="r-cashl">Liquidez</small><b id="r-cash">—</b></div><div><small id="r-stockl">Acciones</small><b id="r-stock">—</b></div><div><small id="r-netl">Neto del mes</small><b id="r-net">—</b></div></div>
       </div>
+      <div class="card" id="obj">
+        <div class="ch" style="margin-bottom:4px"><h2 id="o-title">Objetivo de ahorro</h2><button type="button" class="lk" id="o-edit" style="font-size:11.5px;color:var(--acc)">Editar</button></div>
+        <div id="o-body"></div>
+        <form class="form hide" id="o-form" style="margin-top:8px">
+          <div class="grid2"><label class="fl">Monto objetivo<input class="inp" id="o-amt" inputmode="decimal" placeholder="55.000"></label><label class="fl">¿Para cuándo? (opcional)<select class="inp" id="o-date"></select></label></div>
+          <label class="fl">Para qué (opcional)<input class="inp" id="o-name" maxlength="40" placeholder="Ej.: terreno en Argentina"></label>
+          <div style="display:flex;gap:8px"><button class="btn" type="submit" style="flex:1">Guardar objetivo</button><button class="btn alt" type="button" id="o-cancel">Cancelar</button></div>
+        </form>
+      </div>
       <div class="card">
         <div class="ch"><h2>Metas</h2><a href="#metas" style="font-size:11.5px">Editar</a></div>
         <div style="display:flex;flex-direction:column;gap:9px" id="r-goals"></div>
@@ -98,6 +107,7 @@
         <svg id="fsvg" role="img" aria-label="Ahorro total de los últimos 12 meses y pronóstico de los próximos 12"></svg>
         <div class="leg" id="r-leg"></div>
         <div id="r-ret" class="retl"></div>
+        <div class="fcm" id="fcm"></div>
         <div id="r-hitos" class="hitos"></div>
       </div>
       <div class="card">
@@ -184,6 +194,11 @@
       <div class="card" id="c-tcard">
         <table><thead><tr><th>Ticker</th><th>Acc.</th><th>Precio</th><th>Valor</th><th>Mes</th></tr></thead><tbody id="prows"></tbody></table>
         <div class="note" id="c-fx"></div>
+      </div>
+      <div class="card" id="c-perf">
+        <div class="ch" style="margin-bottom:4px"><h2>Rendimiento: tu cartera vs S&amp;P 500</h2><span class="mut" style="font-size:11px" id="pf-asof"></span></div>
+        <div id="pf-rows"></div>
+        <p class="note" style="margin:6px 0 0">S&amp;P 500 medido con el ETF SPY, en dólares y sin contar dividendos (suman ~1–1,5 % por año). Tu cartera: variación de las acciones que tenían cada mes, en euros, sin contar compras ni ventas.</p>
       </div>
       <div class="card" id="c-vcard">
         <div class="ch"><h2>Valor al cierre de cada mes</h2></div>

@@ -70,6 +70,31 @@ const valHold=(hy,py)=>{let v=0;for(const tk of tickers()){const n=holdAt(tk,hy)
 function retorno(){let f=1,n=0;for(let i=11;i>=0;i--){const m=addM(CM,-i),p=addM(m,-1),a=valHold(p,p),b=valHold(p,m);if(a>0&&b!=null){f*=b/a;n++}}
   if(n<3)return null;const mens=Math.pow(f,1/n)-1;return{mens,anual:Math.pow(1+mens,12)-1,n}}
 const useRet=()=>{try{return localStorage.getItem('fc_ret')!=='0'}catch(e){return true}};
+// S&P 500 (ETF SPY, cierres mensuales en dólares, sin dividendos). Se guarda para el hogar y se renueva una vez por mes.
+function spx(){const D=cfg.tdSPX;if(!D||!D.c||D.c.length<13)return null;const c=D.c,n=c.length,cg=y=>n>y*12?Math.pow(c[n-1]/c[n-1-y*12],1/y)-1:null;return{y1:cg(1),y5:cg(5),y10:cg(10),asof:D.asof}}
+const spxStale=()=>!cfg.tdSPX||String(cfg.tdSPX.d||'').slice(0,7)!==today.slice(0,7);
+let spxBusy=false;
+async function loadSPX(){
+  if(spxBusy||!cfg.tdKey||!spxStale()||tdCheck('spx',1))return;spxBusy=true;tdRun=0;
+  try{const j=await td('time_series',{symbol:'SPY',interval:'1month',outputsize:125});const v=(j.values||[]).slice().reverse().filter(x=>apiNum(x.close)>0);
+    if(v.length)await saveCfg({tdSPX:{d:today,asof:String(v[v.length-1].datetime).slice(0,10),c:v.map(x=>Math.round(apiNum(x.close)*100)/100)}});}
+  catch(e){}
+  await tdLog('spx',tdRun);spxBusy=false;render();
+}
+// Rendimiento anual que usa el pronóstico
+const FCDEF={modo:'spx',fijo:7,aportes:false};
+const fcCfg=()=>({...FCDEF,...(cfg.fc||{})});
+function fcRate(){const F=fcCfg(),S=spx(),R=retorno();
+  if(F.modo==='cero')return{a:0,l:'0 %: sin suponer subidas'};
+  if(F.modo==='cartera'&&R)return{a:R.anual,l:`mi cartera (últimos ${R.n} meses)`};
+  if(F.modo==='fijo')return{a:num(F.fijo)/100,l:'tasa fija'};
+  if(S&&S.y10!=null)return{a:S.y10,l:'S&P 500, promedio de 10 años'};
+  if(S&&S.y5!=null)return{a:S.y5,l:'S&P 500, promedio de 5 años'};
+  return{a:0.07,l:'7 % estimado (sin datos del S&P todavía)'};
+}
+// Proyección mes a mes: liquidez + aportes (invertidos o no) + acciones actuales creciendo a la tasa elegida.
+function proj(p,H,cash,cart){const F=fcCfg(),m=Math.pow(1+fcRate().a,1/12)-1;let c=cash,a=0,s_=cart;const v=[cash+cart];
+  for(let i=1;i<=H;i++){s_*=1+m;const g=goalOf(addM(CM,i))*p;if(F.aportes){a=a*(1+m)+g}else c+=g;v.push(c+a+s_)}return v}
 // Compras de acciones como aporte: cada compra vale cantidad × cotización de ese mes.
 // Si en el mes se registró plata "pasada a inversiones", esa parte ya estaba contada y no se suma dos veces.
 // Valor de una compra: con el precio que se pagó si está cargado; si no, con el cierre del mes.
@@ -140,7 +165,7 @@ function renderResumen(){
   $('r-cash').textContent=fmt(cash);$('r-stock').textContent=fmt(cart);
   {const t=cash+cart,pc=t>0?Math.round(cash/t*100):0;$('r-cashl').innerHTML='Liquidez · <span class="pctl">'+pc+' %</span>';$('r-stockl').textContent='Acciones · '+(t>0?100-pc:0)+' %';}
   $('r-netl').textContent='Ahorro '+mc(sel);$('r-net').textContent=fmtS(nm);$('r-net').className=nm>0?'pos':nm<0?'neg':'';
-  forecast();
+  forecast();renderObj();if(spxStale())loadSPX();
   const[y,m]=sel.split('-').map(Number),q=Math.floor((m-1)/3),qm=[0,1,2].map(i=>y+'-'+pad(q*3+i+1));
   const qv=qm.reduce((a,k)=>a+saved(k),0),gM=goalOf(sel),gT=qm.reduce((a,k)=>a+goalOf(k),0);
   $('r-goals').innerHTML=gbar(cap(MES[m-1]),[sel])+gbar(`Trimestre ${MC[q*3]}–${MC[q*3+2]}`,qm)+heat();
@@ -169,14 +194,32 @@ function heat(){
     <div class="heat">${cells.map(x=>`<button type="button" class="${x.c}${x.k===sel?' on':''}" data-go="${x.k}" title="${esc(mc(x.k))}: ${esc(fmt(x.v))}${x.g?' de '+esc(fmt(x.g)):''}"><b>${x.p==null?'—':x.p>=1?'✓':Math.round(x.p*100)+'%'}</b><small>${mc(x.k)}</small></button>`).join('')}</div></div>`;
 }
 
+function renderObj(){
+  const O=cfg.objetivo,el=$('o-body');if(!el)return;
+  const cash=cashUp('9999-12'),cart=cartera(),tot=cash+cart;
+  if(!O||!(num(O.monto)>0)){$('o-title').textContent='Objetivo de ahorro';el.innerHTML=`<div class="note" style="margin:0">Poné un monto objetivo (por ejemplo, lo que necesitan para un terreno) y la app calcula cuándo llegan y cuánto hay que ahorrar por mes.</div>`;$('o-edit').textContent='Definir';return}
+  $('o-edit').textContent='Editar';const M=num(O.monto),pct=Math.max(0,tot)/M;
+  $('o-title').textContent=O.nombre?`Objetivo · ${O.nombre}`:'Objetivo de ahorro';
+  const P=[1,.75,.5],when=P.map(p=>{const v=proj(p,360,cash,cart);const i=v.findIndex((x,k)=>x>=M);return i});
+  const lab_=i=>i<0?'más de 30 años':i===0?'¡ya llegaron!':`${mc(addM(CM,i))} ${addM(CM,i).slice(2,4)} <small>${i<12?i+' m':nf(i/12,1)+' a'}</small>`;
+  let need='';if(O.fecha&&O.fecha>CM){const n=mDiff(O.fecha,CM),F=fcCfg(),m=Math.pow(1+fcRate().a,1/12)-1,fut=cash+cart*Math.pow(1+m,n),fac=F.aportes&&m>0?(Math.pow(1+m,n)-1)/m:n,pm=Math.max(0,(M-fut)/fac);
+    need=`<div class="o-need">Para llegar en <b>${esc(lab(O.fecha))}</b> necesitan ahorrar <b>${esc(fmt(pm))}/mes</b>${pm>0?` · hoy planifican ${esc(fmt(goalOf(addM(CM,1))))}/mes`:''}.</div>`}
+  el.innerHTML=`<div class="o-top"><b class="big2">${esc(fmt(tot))}</b><span class="mut"> de ${esc(fmt(M))} · ${Math.round(pct*100)} %</span></div>
+    <div class="mbar2"><i class="${pct>=1?'ok':pct>=.5?'mid':'low'}" style="width:${Math.min(100,pct*100).toFixed(1)}%"></i></div>
+    <div class="o-when">${P.map((p,k)=>`<div><small>${p*100} % de las metas</small><b>${lab_(when[k])}</b></div>`).join('')}</div>${need}
+    <div class="note" style="margin:4px 0 0">Con el rendimiento elegido en el pronóstico (${esc(fcRate().l)}). Faltan ${esc(fmt(Math.max(0,M-tot)))}.</div>`;
+}
 function forecast(){
   const svg=$('fsvg');if(!svg||!loaded||$('t-resumen').classList.contains('hide'))return;
   const cash=cashUp('9999-12'),cart=cartera(),N=12,T=24;
   const ms=Array.from({length:T+1},(_,i)=>addM(CM,i-N));
   const past=ms.slice(0,N).map(k=>cashUp(k)+stockAt(k).v);past.push(cash+cart);
-  const R=retorno(),gr=R&&useRet()?1+R.mens:1,stk=i=>cart*Math.pow(gr,i);
-  $('r-ret').innerHTML=R?`<button type="button" class="lk" id="r-rett" title="Retorno medio de las acciones en los últimos ${R.n} meses">Acciones ${useRet()?`<b class="${R.anual>=0?'pos':'neg'}">${R.anual>=0?'+':'−'}${nf(Math.abs(R.anual*100),1)} %/año</b>`:'<b>sin retorno</b>'}</button>`:'<span class="mut">Acciones sin cambio de valor</span>';
-  const S=[{p:1,c:'#5AA9FF'},{p:.75,c:'#7B8FB8'},{p:.5,c:'#F5A35C'}].map(s=>{let c=cash;const v=[c+cart];for(let i=1;i<=N;i++){c+=goalOf(ms[N+i])*s.p;v.push(c+stk(i))}return{...s,v}});
+  const FR=fcRate(),F=fcCfg(),R=retorno(),SP=spx(),pc=x=>x==null?'—':(x>=0?'+':'−')+nf(Math.abs(x*100),1)+' %';
+  $('r-ret').innerHTML=`<span class="mut">Las acciones${F.aportes?' y los aportes':''} crecen <b class="${FR.a>=0?'pos':'neg'}">${pc(FR.a)}/año</b> · ${esc(FR.l)}</span>`;
+  $('fcm').innerHTML=`<div class="fcb">${[['spx',`S&P 500 ${SP&&SP.y10!=null?pc(SP.y10):''}`],['cartera',`Mi cartera ${R?pc(R.anual):''}`],['fijo',`Fijo ${nf(num(F.fijo),1)} %`],['cero','0 %']].map(([k,l])=>`<button type="button" class="${F.modo===k?'on':''}" data-fcm="${k}" ${k==='cartera'&&!R?'disabled':''}>${l}</button>`).join('')}</div>
+    <label class="fca"><input type="checkbox" id="fc-ap" ${F.aportes?'checked':''}> Los aportes futuros también se invierten (si no, quedan como liquidez sin rendimiento)</label>`;
+  const S=[{p:1,c:'#5AA9FF'},{p:.75,c:'#7B8FB8'},{p:.5,c:'#F5A35C'}].map(s=>({...s,v:proj(s.p,N,cash,cart)}));
+  const stk=null;
   $('r-range').textContent=`${mc(ms[0])} ${ms[0].slice(2,4)} – ${mc(ms[T])} ${ms[T].slice(2,4)}`;
   hitos(cash,cart,stk);
   $('r-leg').innerHTML=`<div><small><i style="background:#E7EBF2"></i>Hoy</small><b>${esc(fmt(cash+cart))}</b></div>`+S.map(s=>`<div><small><i style="background:${s.c}"></i>${s.p*100}%</small><b>${esc(fmt(s.v[N]))}</b></div>`).join('');
@@ -194,13 +237,13 @@ function forecast(){
 }
 
 /* Próximos escalones (10k, 25k, 50k, 100k…): mes en que se llega con cada escenario, cumpliendo las metas al 100/75/50 %.
-   Las acciones se toman a su valor de hoy (sin suponer subidas ni bajadas). */
+   Las acciones (y los aportes, si se eligió) crecen a la tasa elegida en el pronóstico. */
 const ESC=[10e3,25e3,50e3,75e3,100e3,150e3,200e3,250e3,300e3,400e3,500e3,750e3,1e6,1.5e6,2e6];
 function hitos(cash,cart,stk){
   const el=$('r-hitos');if(!el)return;const tot=cash+cart,next=ESC.filter(v=>v>tot).slice(0,3);
   if(!next.length){el.innerHTML='';return}
   const H=360,P=[1,.75,.5];
-  const when=P.map(p=>{let c=cash;const r={};for(let i=1;i<=H&&Object.keys(r).length<next.length;i++){c+=goalOf(addM(CM,i))*p;next.forEach(v=>{if(r[v]==null&&c+stk(i)>=v)r[v]=i})}return r});
+  const when=P.map(p=>{const pv=proj(p,H,cash,cart),r={};next.forEach(v=>{const i=pv.findIndex((x,k)=>k>0&&x>=v);if(i>0)r[v]=i});return r});
   const k=v=>PRIV?MASK:v>=1e6?nf(v/1e6,v%1e6?1:0)+'M':nf(v/1e3,0)+'k';
   const cell=i=>i==null?'<td class="mut">más de 30 años</td>':`<td><b>${mc(addM(CM,i))} ${addM(CM,i).slice(2,4)}</b> <span class="mut">${i<12?i+' m':nf(i/12,1)+' a'}</span></td>`;
   const f=when[0][next[0]],open=el.querySelector('details')?.open;
@@ -358,7 +401,17 @@ function renderSenales(){
   $('s-upd').textContent=stl.length?`Actualizar indicadores (${stl.length} ${stl.length===1?'crédito':'créditos'})`:'Al día ✓';$('s-upd').classList.toggle('done',!stl.length);
   return S_;
 }
-function renderCartera(){
+function renderPerf(){
+  const R=retorno(),S=spx(),pc=x=>x==null?'—':(x>=0?'+':'−')+nf(Math.abs(x*100),1)+' %',cls=x=>x==null?'mut':x>=0?'pos':'neg';
+  $('c-perf').classList.toggle('hide',!tickers().length);
+  $('pf-asof').textContent=S?`S&P al ${dm(S.asof)}`:(cfg.tdKey?'buscando datos del S&P…':'sin clave de Twelve Data');
+  const d=R&&S&&S.y1!=null?R.anual-S.y1:null;
+  $('pf-rows').innerHTML=`<div class="pf"><span></span><b>12 meses</b><b>5 años</b><b>10 años</b></div>
+    <div class="pf"><span>Tu cartera</span><b class="${cls(R?.anual)}">${R?pc(R.anual):'—'}</b><b class="mut">—</b><b class="mut">—</b></div>
+    <div class="pf"><span>S&amp;P 500</span><b class="${cls(S?.y1)}">${pc(S?.y1)}</b><b class="${cls(S?.y5)}">${pc(S?.y5)}/año</b><b class="${cls(S?.y10)}">${pc(S?.y10)}/año</b></div>
+    ${d!=null?`<div class="note" style="margin:6px 0 0">En los últimos ${R.n} meses tu cartera rindió <b class="${cls(d)}">${pc(d)}</b> ${d>=0?'más':'menos'} que el S&amp;P 500${R.n<12?' (con menos de 12 meses de datos)':''}.</div>`:''}`;
+}
+function renderCartera(){renderPerf();
   const tks=tickers(),pv=addM(CM,-1),now_=stockAt(CM),prev=stockAt(pv).v,d=now_.v-prev;
   $('c-total').textContent=fmt(now_.v);
   $('c-delta').innerHTML=tks.length?(prev?`<span class="${d>=0?'pos':'neg'}">${esc(fmtS(d))} · ${d>=0?'+':'−'}${nf(Math.abs(d/prev*100),1)}% vs cierre de ${mc(pv)}</span>`:'')+(now_.miss?` <span class="neg">· ${now_.miss} sin cotización</span>`:''):'<span class="mut">Todavía no hay acciones.</span>';
@@ -814,7 +867,15 @@ $('imp').addEventListener('change',async e=>{
 document.querySelectorAll('.out').forEach(b=>b.onclick=async()=>{await sb.auth.signOut();try{localStorage.removeItem('hid')}catch(e){}location.hash='';location.reload()});
 new ResizeObserver(()=>forecast()).observe($('fsvg'));
 $('vseg').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;try{localStorage.setItem('vista_'+HID,b.dataset.v)}catch(x){}render()});
-document.addEventListener('click',e=>{if(e.target.closest('#r-rett')){try{localStorage.setItem('fc_ret',useRet()?'0':'1')}catch(x){}forecast()}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-fcm]');if(!b)return;const F=fcCfg();let fijo=F.fijo;
+  if(b.dataset.fcm==='fijo'){const v=prompt('Rendimiento anual esperado (%)',nf(num(F.fijo),1));if(v==null)return;fijo=num(v);if(!(fijo>-50&&fijo<50)){toast('Poné un porcentaje entre −50 y 50.',true);return}}
+  try{await saveCfg({fc:{...F,modo:b.dataset.fcm,fijo}});render()}catch(x){toast('No se pudo guardar: '+x.message,true)}});
+document.addEventListener('change',async e=>{if(e.target.id!=='fc-ap')return;try{await saveCfg({fc:{...fcCfg(),aportes:e.target.checked}});render()}catch(x){toast('No se pudo guardar: '+x.message,true)}});
+$('o-date').innerHTML='<option value="">Sin fecha</option>'+Array.from({length:72},(_,i)=>addM(CM,i+1)).map(k=>`<option value="${k}">${labS(k)}</option>`).join('');
+$('o-edit').onclick=()=>{const O=cfg.objetivo||{},f=$('o-form');f.classList.toggle('hide');$('o-amt').value=O.monto?nf(num(O.monto),0):'';$('o-date').value=O.fecha||'';$('o-name').value=O.nombre||'';if(!f.classList.contains('hide'))$('o-amt').focus()};
+$('o-cancel').onclick=()=>$('o-form').classList.add('hide');
+$('o-form').addEventListener('submit',async e=>{e.preventDefault();const m=num($('o-amt').value);
+  try{await saveCfg({objetivo:m>0?{monto:m,fecha:$('o-date').value||'',nombre:$('o-name').value.trim()}:null});$('o-form').classList.add('hide');toast(m>0?'Objetivo guardado.':'Objetivo quitado.');render()}catch(x){toast('No se pudo guardar: '+x.message,true)}});
 
 /* ---------- ingreso ---------- */
 const authErr=e=>{const c=e?.code||'',m=e?.message||String(e);
