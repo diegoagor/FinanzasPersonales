@@ -28,9 +28,11 @@ create table if not exists public.movs (
   quien text not null default 'j',
   monto numeric not null check (monto > 0),
   nota text not null default '',
+  categoria text,
   created_by uuid default auth.uid(),
   created_at timestamptz not null default now()
 );
+alter table public.movs add column if not exists categoria text;
 
 -- Compras de acciones
 create table if not exists public.lotes (
