@@ -19,7 +19,9 @@ let cfg={},movs=[],lotes=[],cot={},members=[],loaded=false,editing=null,undo=nul
 
 /* ---------- dominio ---------- */
 const cur=()=>/^[A-Z]{3}$/.test(cfg.cur||'')?cfg.cur:'EUR';
-const fmt=v=>{try{return new Intl.NumberFormat('es-ES',{style:'currency',currency:cur(),maximumFractionDigits:0,useGrouping:'always'}).format(v)}catch(e){return Math.round(v)+' '+cur()}};
+let PRIV=false;try{PRIV=localStorage.getItem('priv')==='1'}catch(e){}
+const MASK='••••';
+const fmt=v=>{if(PRIV)return MASK+' '+csym(cur());try{return new Intl.NumberFormat('es-ES',{style:'currency',currency:cur(),maximumFractionDigits:0,useGrouping:'always'}).format(v)}catch(e){return Math.round(v)+' '+cur()}};
 const fmtS=v=>(v>=0?'+':'−')+fmt(Math.abs(v));
 const nf=(v,d=2)=>Number(v).toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:d,useGrouping:'always'});
 const csym=c=>({EUR:'€',USD:'$',ARS:'$',GBP:'£'}[c]||c);
@@ -137,7 +139,7 @@ function renderResumen(){
   $('r-goals').innerHTML=gbar(cap(MES[m-1]),[sel])+gbar(`Trimestre ${MC[q*3]}–${MC[q*3+2]}`,qm)+heat();
   const nx=Array.from({length:6},(_,i)=>addM(CM,i+1)),gv=nx.map(k=>goalOf(k)),mx=Math.max(...gv);
   $('r-next-t').textContent=gv.some(Boolean)?fmt(gv.reduce((a,b)=>a+b,0))+' en 6 meses':'sin metas';
-  $('r-next').innerHTML=nx.map((k,i)=>`<div class="${mx>0&&gv[i]===mx&&gv.filter(x=>x===mx).length===1?'hi':''}"><small>${mc(k)}</small><b>${esc(nf(Math.round(gv[i]),0))}</b></div>`).join('');
+  $('r-next').innerHTML=nx.map((k,i)=>`<div class="${mx>0&&gv[i]===mx&&gv.filter(x=>x===mx).length===1?'hi':''}"><small>${mc(k)}</small><b>${esc(nfP(Math.round(gv[i]),0))}</b></div>`).join('');
 }
 
 /* Metas: barra repartida por persona, con una marca donde está la meta y lo que sobra o falta. */
@@ -147,7 +149,7 @@ function gbar(t,ks){
   const st=!G?'<span class="mut">sin meta</span>':V>=G?`<span class="pos">${V-G<1?'meta cumplida':'+'+esc(fmt(V-G))+' sobre la meta'}</span>`:`<span class="neg">faltan ${esc(fmt(G-V))}</span>`;
   return `<div class="gb"><div class="prog"><span>${esc(t)}</span><span><b>${esc(fmt(V))}</b><span class="mut"> / ${G?esc(fmt(G))+' · <b style="color:var(--ink)">'+Math.round(V/G*100)+'%</b>':'—'}</span></span></div>
     <div class="gbar">${per.filter(o=>o.v).map(o=>`<i style="width:${(o.v/pv*V/sc*100).toFixed(2)}%;background:${colorOf(o.k)}"></i>`).join('')}${G?`<span class="gm" style="left:${(G/sc*100).toFixed(2)}%"></span>`:''}</div>
-    <div class="gl">${per.map(o=>`<span><i style="background:${colorOf(o.k)}"></i>${esc(who(o.k).replace('En conjunto','Juntos'))} <b class="${o.g&&o.v>=o.g?'pos':''}">${esc(nf(Math.round(o.v),0))}</b>${o.g?'<span class="mut">/'+esc(nf(Math.round(o.g),0))+'</span>':''}</span>`).join('')}<span class="st">${st}</span></div></div>`;
+    <div class="gl">${per.map(o=>`<span><i style="background:${colorOf(o.k)}"></i>${esc(who(o.k).replace('En conjunto','Juntos'))} <b class="${o.g&&o.v>=o.g?'pos':''}">${esc(nfP(Math.round(o.v),0))}</b>${o.g?'<span class="mut">/'+esc(nfP(Math.round(o.g),0))+'</span>':''}</span>`).join('')}<span class="st">${st}</span></div></div>`;
 }
 /* Últimos 12 meses hasta el elegido, coloreados por cumplimiento. */
 function heat(){
@@ -174,7 +176,7 @@ function forecast(){
     const W=svg.clientWidth||326,H=170,pt=8,pb=22;
   const all=[...past,...S.flatMap(s=>s.v)],mn=Math.min(...all),mx=Math.max(...all,mn+1),pad_=(mx-mn)*.08,lo=mn-pad_,hi=mx+pad_;
   const X=i=>6+(W-12)*i/T,Y=v=>pt+(H-pt-pb)*(1-(v-lo)/(hi-lo));
-  const k=v=>Math.abs(v)>=1e6?nf(v/1e6,1)+'M':Math.abs(v)>=1e3?nf(Math.round(v/1e3),0)+'k':nf(Math.round(v),0);
+  const k=v=>PRIV?MASK:Math.abs(v)>=1e6?nf(v/1e6,1)+'M':Math.abs(v)>=1e3?nf(Math.round(v/1e3),0)+'k':nf(Math.round(v),0);
   let g=`<rect x="${X(N)}" y="${pt}" width="${X(T)-X(N)+6}" height="${H-pt-pb}" fill="#161B25"></rect>`;
   [.2,.5,.8].forEach(f=>{const v=lo+(hi-lo)*f,y=Y(v);g+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#1E2531"></line><text x="2" y="${y-3}">${esc(k(v))}</text>`});
   g+=`<line x1="${X(N)}" x2="${X(N)}" y1="${pt}" y2="${H-pb}" stroke="#3A4456" stroke-dasharray="3 3"></line><text x="${X(N)+4}" y="${pt+11}" style="fill:#8B95A7">hoy</text>`;
@@ -192,7 +194,7 @@ function hitos(cash,cart,stk){
   if(!next.length){el.innerHTML='';return}
   const H=360,P=[1,.75,.5];
   const when=P.map(p=>{let c=cash;const r={};for(let i=1;i<=H&&Object.keys(r).length<next.length;i++){c+=goalOf(addM(CM,i))*p;next.forEach(v=>{if(r[v]==null&&c+stk(i)>=v)r[v]=i})}return r});
-  const k=v=>v>=1e6?nf(v/1e6,v%1e6?1:0)+'M':nf(v/1e3,0)+'k';
+  const k=v=>PRIV?MASK:v>=1e6?nf(v/1e6,v%1e6?1:0)+'M':nf(v/1e3,0)+'k';
   const cell=i=>i==null?'<td class="mut">más de 30 años</td>':`<td><b>${mc(addM(CM,i))} ${addM(CM,i).slice(2,4)}</b> <span class="mut">${i<12?i+' m':nf(i/12,1)+' a'}</span></td>`;
   const f=when[0][next[0]],open=el.querySelector('details')?.open;
   el.innerHTML=`<details${open?' open':''}><summary><span class="lbl">¿Cuándo llego a ${k(next[0])}?</span><span class="mut" style="font-size:11px">${f!=null?`<b style="color:var(--ink)">${mc(addM(CM,f))} ${addM(CM,f).slice(2,4)}</b> al 100% · `:''}faltan ${esc(fmt(next[0]-tot))}</span></summary>
@@ -205,7 +207,7 @@ function renderMov(){
   $('m-title').textContent=cap(lab(sel));
   $('m-net').textContent='Ahorro '+fmtS(nm);$('m-net').className=nm>0?'pos':nm<0?'neg':'mut';
   $('m-sum').textContent=`Aportes ${fmt(sumOf(sel,'aporte'))} · Compras de acciones ${fmt(bv)}${bv&&sc<bv?' ('+fmt(sc)+' nuevo)':''} · Retiros ${fmt(sumOf(sel,'retiro'))}`;
-  const brow=bl.map(l=>{const v=lotVal(l);return `<div class="li"><span class="ic" style="color:var(--acc)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"></path></svg></span><div><div class="t">Compra · ${esc(tkN(l.ticker))} ${esc(nf(num(l.cant),4))} acc.</div><div class="s">${tag(l.quien)} · al precio de cierre del mes</div></div><div class="r"><b style="color:var(--acc)">${v==null?'sin precio':'+'+esc(fmt(v))}</b><a class="lk" href="#cartera">Cartera</a></div></div>`}).join('');
+  const brow=bl.map(l=>{const v=lotVal(l);return `<div class="li"><span class="ic" style="color:var(--acc)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"></path></svg></span><div><div class="t">Compra · ${esc(tkN(l.ticker))} ${esc(nfP(num(l.cant),4))} acc.</div><div class="s">${tag(l.quien)} · al precio de cierre del mes</div></div><div class="r"><b style="color:var(--acc)">${v==null?'sin precio':'+'+esc(fmt(v))}</b><a class="lk" href="#cartera">Cartera</a></div></div>`}).join('');
   $('rows').innerHTML=(list.length||bl.length)?brow+list.map(x=>{const[ic,c]=ICON[x.tipo]||ICON.aporte,d=x.ts?new Date(x.ts):null;
     return `<div class="li"><span class="ic" style="color:${c}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ic}"></path></svg></span>
       <div><div class="t">${esc(TIPO[x.tipo]||x.tipo)}${x.nota?' · '+esc(x.nota):''}</div><div class="s">${tag(x.quien)}${d?' · cargado '+pad(d.getDate())+'/'+pad(d.getMonth()+1):''}</div></div>
@@ -225,7 +227,8 @@ const SEC_DEF={MSFT:'Tecnología',GOOG:'Tecnología',GOOGL:'Tecnología',AAPL:'T
   SPY:'Índices / ETF',VOO:'Índices / ETF',QQQ:'Índices / ETF',VT:'Índices / ETF',VTI:'Índices / ETF',IVV:'Índices / ETF'};
 const SPAL=['#5AA9FF','#F5A35C','#4CC38A','#C38AE8','#E8C35A','#5AD1D1','#F0726B','#7B8FB8'];
 const secOf=tk=>{const m=cfg.sectores||{};return (m[tk]||'').trim()||SEC_DEF[tk]||SIN};
-const kv=v=>Math.abs(v)>=1000?nf(v/1000,1)+'k':nf(v,0);
+const nfP=(v,d=0)=>PRIV?MASK:nf(v,d);
+const kv=v=>PRIV?MASK:Math.abs(v)>=1000?nf(v/1000,1)+'k':nf(v,0);
 function donut(parts,tot,center){
   const r=42,C=2*Math.PI*r,gap=parts.length>1?1.6:0;let off=0;
   const segs=parts.map(p=>{const L=p.v/tot*C,d=Math.max(L-gap,0.5);const s=`<circle cx="50" cy="50" r="${r}" fill="none" stroke="${p.c}" stroke-width="12" stroke-dasharray="${d.toFixed(2)} ${(C-d).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"></circle>`;off+=L;return s}).join('');
@@ -233,6 +236,41 @@ function donut(parts,tot,center){
 }
 const dleg=(parts,tot)=>parts.map(p=>`<div style="--c:${p.c}"><i></i><span>${esc(p.n)}</span><b>${Math.round(p.v/tot*100)}%</b><em>${esc(kv(p.v))}</em></div>`).join('');
 
+// Señales de venta: reglas simples que define el usuario. Avisan, no recomiendan.
+const SDEF={sl:15,tp:30,tr:20,conc:40,mm:10,near:3};
+const srules=()=>({...SDEF,...(cfg.senales||{})});
+function costOf(tk){ // precio medio de compra por acción, en la moneda de la acción
+  let c=0,n=0,est=0;
+  lotes.filter(l=>tkN(l.ticker)===tk&&String(l.mes)<=CM&&W(l.quien)>0).forEach(l=>{const q=num(l.cant)*W(l.quien);let px=num(l.precio);if(!(px>0)){px=num(cot[tk]?.[l.mes]?.precio);if(px>0)est++}if(px>0){c+=q*px;n+=q}});
+  return n?{px:c/n,est}:null;
+}
+function senales(){
+  const R=srules(),out=[],tks=tickers(),vals=tks.map(tk=>({tk,v:valAt(tk,CM)||0})),tot=vals.reduce((a,x)=>a+x.v,0),pv=addM(CM,-1),near=num(R.near);
+  const push=(tk,lvl,t,d)=>out.push({tk,lvl,t,d});
+  vals.forEach(({tk,v})=>{
+    if(!(holdAt(tk,CM)>0))return;
+    const r=quote(tk,CM),q=r&&r.q;if(!q)return;const px=num(q.precio),sym=csym(q.mon||cur());
+    const co=costOf(tk);
+    if(co){const g=(px/co.px-1)*100,ref=`${nf(px)} ${sym} vs tu precio medio ${nf(co.px)} ${sym}${co.est?' (estimado con el cierre del mes de compra)':''}`;
+      if(R.sl>0){if(g<=-R.sl)push(tk,'on','Stop loss',`Baja ${nf(-g,1)} % desde tu compra (límite −${R.sl} %): ${ref}.`);else if(g<=-R.sl+near)push(tk,'near','Cerca del stop loss',`Baja ${nf(-g,1)} % (límite −${R.sl} %).`)}
+      if(R.tp>0){if(g>=R.tp)push(tk,'on','Toma de ganancia',`Sube ${nf(g,1)} % desde tu compra (objetivo +${R.tp} %): ${ref}.`);else if(g>=R.tp-near)push(tk,'near','Cerca de la toma de ganancia',`Sube ${nf(g,1)} % (objetivo +${R.tp} %).`)}}
+    if(R.tr>0){const first=lotes.filter(l=>tkN(l.ticker)===tk).map(l=>String(l.mes)).sort()[0];const mx=Math.max(px,...Object.values(cot[tk]||{}).filter(o=>o.mes>=first&&(o.mon||cur())===(q.mon||cur())).map(o=>num(o.precio)));
+      const dd=(1-px/mx)*100;if(mx>px){if(dd>=R.tr)push(tk,'on','Caída desde el máximo',`Está ${nf(dd,1)} % debajo del máximo desde que la tenés (${nf(mx)} ${sym}; límite ${R.tr} %).`);else if(dd>=R.tr-near)push(tk,'near','Cerca del límite de caída',`${nf(dd,1)} % debajo del máximo (${nf(mx)} ${sym}).`)}}
+    if(R.conc>0&&tot){const w=v/tot*100;if(w>R.conc)push(tk,'on','Concentración',`Pesa ${nf(w,0)} % de la cartera (máximo ${R.conc} %). Bajar a ${R.conc} % sería vender ~${fmt(v-tot*R.conc/100)}.`);else if(w>R.conc-near*1.5)push(tk,'near','Cerca del peso máximo',`Pesa ${nf(w,0)} % (máximo ${R.conc} %).`)}
+    if(R.mm>0){const rp=quote(tk,pv),pp=rp&&rp.exact&&rp.q.mon===q.mon?num(rp.q.precio):0;if(pp){const ch=(px/pp-1)*100;if(ch<=-R.mm)push(tk,'on','Caída fuerte en el mes',`−${nf(-ch,1)} % desde el cierre de ${MES[+pv.slice(5)-1]} (límite −${R.mm} %).`);else if(ch<=-R.mm+near)push(tk,'near','Cerca de la caída mensual',`${ch<0?'−':'+'}${nf(Math.abs(ch),1)} % en el mes (límite −${R.mm} %).`)}}
+  });
+  return out.sort((a,b)=>(a.lvl==='on'?0:1)-(b.lvl==='on'?0:1)||a.tk.localeCompare(b.tk));
+}
+function renderSenales(){
+  const S_=senales(),on=S_.filter(x=>x.lvl==='on').length,R=srules(),tks=tickers();
+  $('c-scard').classList.toggle('hide',!tks.length);
+  $('s-cnt').innerHTML=on?`<span class="neg">${on} ${on===1?'activa':'activas'}</span>${S_.length>on?` · ${S_.length-on} cerca`:''}`:S_.length?`${S_.length} cerca`:'ninguna activa';
+  $('srows').innerHTML=S_.length?S_.map(x=>`<div class="sig ${x.lvl}"><i></i><div><b>${esc(x.tk)} · ${esc(x.t)}</b><span>${esc(x.d)}</span></div></div>`).join(''):`<div class="empty" style="border:0;padding:6px 0">Ninguna posición toca tus reglas ahora.</div>`;
+  const miss=tks.filter(tk=>holdAt(tk,CM)>0&&!costOf(tk));
+  if(miss.length)$('srows').insertAdjacentHTML('beforeend',`<p class="note" style="margin:6px 0 0">Sin precio de compra para ${esc(miss.join(', '))}: cargalo en la compra (Editar) para el stop loss y la toma de ganancia.</p>`);
+  if(!$('sform').contains(document.activeElement))[['sl'],['tp'],['tr'],['conc'],['mm'],['near']].forEach(([k])=>$('s-'+k).value=nf(num(R[k]),0));
+  return S_;
+}
 function renderCartera(){
   const tks=tickers(),pv=addM(CM,-1),now_=stockAt(CM),prev=stockAt(pv).v,d=now_.v-prev;
   $('c-total').textContent=fmt(now_.v);
@@ -256,15 +294,16 @@ function renderCartera(){
     $('sec-list').innerHTML=[...new Set([...Object.values(SEC_DEF),...tks.map(secOf)])].filter(x=>x!==SIN).sort().map(x=>`<option value="${esc(x)}">`).join('');
   }
   $('c-tcard').classList.toggle('hide',!tks.length);$('c-vcard').classList.toggle('hide',!tks.length);$('upd').classList.toggle('hide',!tks.length);
+  const sg=renderSenales(),sgOf=tk=>sg.some(x=>x.tk===tk&&x.lvl==='on')?'on':sg.some(x=>x.tk===tk)?'near':'';
   $('prows').innerHTML=vals.map(({tk})=>{const n=holdAt(tk,CM),r=quote(tk,CM),q=r&&r.q,v=q?qVal(q,n):null,rp=quote(tk,pv),pp=rp&&rp.exact&&rp.q.mon===q?.mon?num(rp.q.precio):0,ch=q&&pp?(num(q.precio)/pp-1)*100:null;
-    return `<tr><td style="font-weight:600">${esc(tk)}</td><td class="mut">${esc(nf(n,4))}</td><td style="color:var(--ink2)">${q?esc(nf(num(q.precio)))+' '+esc(csym(q.mon||cur())):'<span class="neg">falta</span>'}</td><td style="font-weight:600">${v!=null?esc(fmt(v)):'—'}</td><td class="${ch==null?'mut':ch>=0?'pos':'neg'}">${ch==null?'—':(ch>=0?'+':'−')+nf(Math.abs(ch),1)+'%'}</td></tr>`}).join('');
+    return `<tr><td style="font-weight:600">${esc(tk)}${sgOf(tk)?`<i class="sdot ${sgOf(tk)}" title="Tiene señales"></i>`:''}</td><td class="mut">${PRIV?MASK:esc(nf(n,4))}</td><td style="color:var(--ink2)">${q?esc(nf(num(q.precio)))+' '+esc(csym(q.mon||cur())):'<span class="neg">falta</span>'}</td><td style="font-weight:600">${v!=null?esc(fmt(v)):'—'}</td><td class="${ch==null?'mut':ch>=0?'pos':'neg'}">${ch==null?'—':(ch>=0?'+':'−')+nf(Math.abs(ch),1)+'%'}</td></tr>`}).join('');
   const fxm={};tks.forEach(tk=>{const q=quote(tk,CM)?.q;if(q&&q.mon&&q.mon!==cur()&&!fxm[q.mon]&&fxOf(q)>0)fxm[q.mon]=fxOf(q)});const fx=Object.entries(fxm).map(([m,v])=>`1 ${m} = ${nf(v,4)} ${csym(cur())}`);
   $('c-fx').textContent=(fx.length?fx.join(' · ')+' · ':'')+`“Mes” compara con el cierre de ${MES[+pv.slice(5)-1]}`;
   const bm=Array.from({length:6},(_,i)=>addM(CM,i-5)),bv=bm.map(k=>stockAt(k).v),bmx=Math.max(...bv,1),bmn=Math.min(...bv.filter(Boolean),bmx)*.9;
-  $('c-bars').innerHTML=bm.map((k,i)=>`<div><em>${bv[i]?esc(nf(bv[i]/1000,1))+'k':''}</em><i class="${k===CM?'on':''}" style="height:${bv[i]?Math.max(4,Math.round((bv[i]-bmn)/(bmx-bmn||1)*46)):0}px"></i><small>${mc(k)}</small></div>`).join('');
+  $('c-bars').innerHTML=bm.map((k,i)=>`<div><em>${bv[i]?(PRIV?MASK:esc(nf(bv[i]/1000,1))+'k'):''}</em><i class="${k===CM?'on':''}" style="height:${bv[i]?Math.max(4,Math.round((bv[i]-bmn)/(bmx-bmn||1)*46)):0}px"></i><small>${mc(k)}</small></div>`).join('');
   const ls=lotes.filter(l=>visible(l.quien)).sort((a,b)=>String(b.mes).localeCompare(a.mes));
   $('lsum').textContent=`Compras · ${ls.length}`;
-  $('lrows').innerHTML=ls.length?ls.map(l=>`<div class="row"><span><b style="font-weight:600">${esc(tkN(l.ticker))}</b><span class="mut"> · ${esc(nf(num(l.cant),4))} acc. · </span>${tag(l.quien)}</span><span>${esc(mc(l.mes))} ${esc(String(l.mes).slice(0,4))}<button type="button" class="lk" data-le="${esc(l.id)}">Editar</button><button type="button" class="lk" data-ld="${esc(l.id)}">Borrar</button></span></div>`).join(''):'<div class="empty" style="border-top:1px solid var(--row)">Registrá cada compra con su ticker, cantidad y mes.</div>';
+  $('lrows').innerHTML=ls.length?ls.map(l=>`<div class="row"><span><b style="font-weight:600">${esc(tkN(l.ticker))}</b><span class="mut"> · ${PRIV?MASK:esc(nf(num(l.cant),4))} acc.${num(l.precio)>0?' a '+esc(nf(num(l.precio)))+' '+esc(csym(cot[tkN(l.ticker)]?.[CM]?.mon||'USD')):''} · </span>${tag(l.quien)}</span><span>${esc(mc(l.mes))} ${esc(String(l.mes).slice(0,4))}<button type="button" class="lk" data-le="${esc(l.id)}">Editar</button><button type="button" class="lk" data-ld="${esc(l.id)}">Borrar</button></span></div>`).join(''):'<div class="empty" style="border-top:1px solid var(--row)">Registrá cada compra con su ticker, cantidad y mes.</div>';
   const qs=[];for(const tk of Object.keys(cot).sort())for(const ym of Object.keys(cot[tk]).sort().reverse())qs.push(cot[tk][ym]);
   $('qrows').innerHTML=qs.map(q=>{const mon=q.mon||cur();return `<tr><td style="font-weight:600">${esc(q.ticker)}</td><td>${esc(mc(q.mes))} ${esc(q.mes.slice(2,4))}</td><td>${esc(nf(num(q.precio)))} ${esc(csym(mon))}</td><td class="mut">${mon===cur()?'—':num(q.fx)>0?esc(nf(num(q.fx),4)):'<span class="neg">falta</span>'}</td><td class="mut">${q.manual?'a mano':esc(q.fuente||'—')}</td></tr>`}).join('')||'<tr><td colspan="5" class="mut">Todavía no hay cotizaciones.</td></tr>';
   const qt=$('q-tk'),qv=qt.value;qt.innerHTML=tks.map(t=>`<option>${esc(t)}</option>`).join('');if(tks.includes(qv))qt.value=qv;
@@ -301,7 +340,7 @@ function renderHogar(){
 
 /* ---------- datos (Supabase) ---------- */
 const mapMov=r=>({id:r.id,mes:r.mes,tipo:r.tipo,quien:r.quien,monto:apiNum(r.monto),nota:r.nota||'',ts:Date.parse(r.created_at)||0,created_at:r.created_at});
-const mapLote=r=>({id:r.id,ticker:tkN(r.ticker),cant:apiNum(r.cant),mes:r.mes,quien:r.quien||'j'});
+const mapLote=r=>({id:r.id,ticker:tkN(r.ticker),cant:apiNum(r.cant),mes:r.mes,quien:r.quien||'j',precio:r.precio==null?'':apiNum(r.precio)});
 const mapCot=r=>({ticker:tkN(r.ticker),mes:r.mes,precio:apiNum(r.precio),mon:r.mon,fx:r.fx==null?'':apiNum(r.fx),fecha:r.fecha||'',fuente:r.fuente||'',manual:!!r.manual});
 async function loadTable(t){
   if(t==='households'){const{data,error}=await sb.from('households').select('*').eq('id',HID).single();if(error)throw error;household=data;cfg={...(data.config||{})};return}
@@ -413,7 +452,7 @@ function drawPick(){
   const first=[...movs.map(ymOf),...lotes.map(l=>String(l.mes))].sort()[0]||CM;
   const cl=k=>{const v=saved(k),g=goalOf(k);if(k>CM||k<first)return 'fut';if(!g)return v>0?'h-ok':'h-0';const p=v/g;return p>=1.5?'h-top':p>=1?'h-ok':p>=.5?'h-mid':'h-low'};
   $('mpick').innerHTML=`<div class="mp-h"><button type="button" data-py="-1" aria-label="Año anterior">‹</button><b>${pickY}</b><button type="button" data-py="1" aria-label="Año siguiente">›</button></div>
-    <div class="mp-g">${MC.map((n,i)=>{const k=pickY+'-'+pad(i+1),v=saved(k);return `<button type="button" data-go="${k}" class="${k===sel?'on ':''}${k===CM?'now ':''}"><span class="dot ${cl(k)}"></span><b>${n}</b><small>${k<=CM&&v?esc(nf(v/1000,Math.abs(v)<1e4?1:0))+'k':''}</small></button>`}).join('')}</div>
+    <div class="mp-g">${MC.map((n,i)=>{const k=pickY+'-'+pad(i+1),v=saved(k);return `<button type="button" data-go="${k}" class="${k===sel?'on ':''}${k===CM?'now ':''}"><span class="dot ${cl(k)}"></span><b>${n}</b><small>${k<=CM&&v?(PRIV?MASK:esc(nf(v/1000,Math.abs(v)<1e4?1:0))+'k'):''}</small></button>`}).join('')}</div>
     <button type="button" class="mp-today" data-go="${CM}">Ir al mes actual</button>`;
 }
 $('mes').onclick=e=>{e.stopPropagation();const p=$('mpick');if(!p.classList.contains('hide')){p.classList.add('hide');return}pickY=+sel.slice(0,4);drawPick();p.classList.remove('hide')};
@@ -454,28 +493,33 @@ $('rows').addEventListener('click',async e=>{
 
 /* ---------- eventos: cartera ---------- */
 let lEdit=null;
-const pReset=()=>{lEdit=null;$('p-tk').value='';$('p-q').value='';$('psave').textContent='Guardar compra';$('pform').classList.add('hide');$('padd').textContent='+ Registrar compra'};
+const pReset=()=>{lEdit=null;$('p-tk').value='';$('p-q').value='';$('p-px').value='';$('psave').textContent='Guardar compra';$('pform').classList.add('hide');$('padd').textContent='+ Registrar compra'};
 $('padd').onclick=()=>{if(lEdit||!$('pform').classList.contains('hide')){pReset();return}$('pform').classList.remove('hide');$('padd').textContent='Cancelar';$('p-tk').focus()};
 $('pcancel').onclick=pReset;
 $('pform').addEventListener('submit',async e=>{
   e.preventDefault();
-  const tk=tkN($('p-tk').value),q=num($('p-q').value),mes=$('p-mes').value;
+  const tk=tkN($('p-tk').value),q=num($('p-q').value),mes=$('p-mes').value,pxv=$('p-px').value.trim(),px=pxv?num(pxv):null;
+  if(pxv&&!(px>0)){toast('El precio de compra tiene que ser un número mayor a 0.',true);$('p-px').focus();return}
   if(!tk){toast('Poné el ticker.',true);$('p-tk').focus();return}
   if(!(q>0)){toast('Poné la cantidad de acciones.',true);$('p-q').focus();return}
   $('psave').disabled=true;
-  if(lEdit){const{error}=await sb.from('lotes').update({ticker:tk,cant:q,mes,quien:$('p-who').value||'j'}).eq('id',lEdit);$('psave').disabled=false;
+  const pxRow=px>0?{precio:px}:(lEdit?{precio:null}:{});
+  if(lEdit){let{error}=await sb.from('lotes').update({ticker:tk,cant:q,mes,quien:$('p-who').value||'j',...pxRow}).eq('id',lEdit);
+    if(error&&/precio/.test(error.message||'')){({error}=await sb.from('lotes').update({ticker:tk,cant:q,mes,quien:$('p-who').value||'j'}).eq('id',lEdit));if(!error)toast('Se guardó sin el precio: falta correr supabase/migrations/003_lotes_precio.sql.',true)}
+    $('psave').disabled=false;
     if(error){toast('No se pudo guardar: '+error.message,true);return}pReset();toast(`Compra actualizada: ${nf(q,4)} ${tk} en ${lab(mes)}.`);reload('lotes');return}
-  let{error}=await sb.from('lotes').insert({household_id:HID,ticker:tk,cant:q,mes,quien:$('p-who').value||'j'});
+  let{error}=await sb.from('lotes').insert({household_id:HID,ticker:tk,cant:q,mes,quien:$('p-who').value||'j',...pxRow});
+  if(error&&/precio/.test(error.message||'')){({error}=await sb.from('lotes').insert({household_id:HID,ticker:tk,cant:q,mes,quien:$('p-who').value||'j'}));if(!error)toast('Compra guardada sin el precio: falta correr supabase/migrations/003_lotes_precio.sql.',true)}
   if(error&&/quien/.test(error.message||'')){({error}=await sb.from('lotes').insert({household_id:HID,ticker:tk,cant:q,mes}));if(!error)toast('Compra guardada sin “quién”: falta correr la actualización de la base (supabase/migrations/002_lotes_quien.sql).',true)}
   $('psave').disabled=false;
   if(error){toast('No se pudo guardar la compra: '+error.message,true);return}
-  $('p-tk').value='';$('p-q').value='';$('pform').classList.add('hide');
+  $('p-tk').value='';$('p-q').value='';$('p-px').value='';$('pform').classList.add('hide');
   toast(`Compra registrada: ${nf(q,4)} ${tk} en ${lab(mes)}.`+(cfg.tdKey?' Tocá “Actualizar” para traer los precios.':''));reload('lotes');
 });
 $('lrows').addEventListener('click',async e=>{
   const le=e.target.closest('[data-le]');
   if(le){const l=lotes.find(x=>String(x.id)===le.dataset.le);if(!l)return;lEdit=l.id;
-    $('p-tk').value=tkN(l.ticker);$('p-q').value=nf(num(l.cant),4);
+    $('p-tk').value=tkN(l.ticker);$('p-q').value=nf(num(l.cant),4);$('p-px').value=num(l.precio)>0?nf(num(l.precio),2):'';
     if(![...$('p-mes').options].some(o=>o.value===l.mes))$('p-mes').insertAdjacentHTML('afterbegin',`<option value="${esc(l.mes)}">${esc(lab(l.mes))}</option>`);
     $('p-mes').value=l.mes;whoChips('p-who',l.quien||'j');
     $('psave').textContent='Guardar cambios';$('padd').textContent='Cancelar';$('pform').classList.remove('hide');$('pform').scrollIntoView({block:'center',behavior:'smooth'});return}
@@ -497,6 +541,14 @@ $('qform').addEventListener('submit',async e=>{
   $('q-px').value='';$('q-fx').value='';toast(`Cotización de ${tk} para ${lab(ym)} guardada.`);reload('cotiz');
 });
 $('upd').onclick=updateQuotes;
+const privUI=()=>{document.body.classList.toggle('priv',PRIV);const b=$('privb');b.setAttribute('aria-pressed',PRIV);b.setAttribute('aria-label',PRIV?'Mostrar montos':'Ocultar montos');b.title=PRIV?'Mostrar montos':'Ocultar montos';b.innerHTML=PRIV?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.9 9.9 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.6 3.3M6.6 6.6C4.4 8.1 3 12 3 12s4 6 9 6c1.6 0 3-.4 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="3"/></svg>'};
+$('privb').onclick=()=>{PRIV=!PRIV;try{localStorage.setItem('priv',PRIV?'1':'0')}catch(e){}privUI();render();toast(PRIV?'Montos ocultos en este dispositivo.':'Montos visibles.')};
+privUI();
+$('sform').addEventListener('submit',async e=>{
+  e.preventDefault();const m={};
+  for(const k of Object.keys(SDEF)){const v=$('s-'+k).value.trim();const n=v===''?SDEF[k]:num(v);if(!(n>=0)||n>100){toast('Revisá los valores: entre 0 y 100.',true);$('s-'+k).focus();return}m[k]=n}
+  try{await saveCfg({senales:m});toast('Reglas guardadas.');render()}catch(err){toast('No se pudieron guardar: '+err.message,true)}
+});
 $('secform').addEventListener('submit',async e=>{
   e.preventDefault();
   const m={...(cfg.sectores||{})};

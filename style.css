@@ -226,3 +226,17 @@ details[open]>summary::after{transform:rotate(-90deg)}
 .dleg b{font-weight:600}
 .dleg em{font-style:normal;color:var(--mut);min-width:28px;text-align:right}
 .secrows{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sig{display:flex;gap:9px;padding:8px 0;border-top:1px solid var(--row);align-items:flex-start}
+.sig:first-child{border-top:0}
+.sig i{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:none;background:var(--org)}
+.sig.on i{background:var(--neg)}
+.sig b{display:block;font-size:13px;font-weight:600}
+.sig span{display:block;font-size:12px;color:var(--ink2);line-height:1.35}
+.sig.near b{color:var(--ink2)}
+.sdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:5px;vertical-align:2px;background:var(--org)}
+.sdot.on{background:var(--neg)}
+.privb{width:34px;height:34px;border-radius:9px;border:1px solid var(--line2);background:var(--card);color:var(--ink2);display:flex;align-items:center;justify-content:center;flex:none}
+.top .me{flex:1;min-width:0}
+.privb[aria-pressed="true"]{background:var(--acc-d);border-color:var(--acc-b);color:var(--acc)}
+body.priv #c-saldo{filter:blur(6px)}
+body.priv #c-saldo:focus{filter:none}

@@ -40,8 +40,10 @@ create table if not exists public.lotes (
   cant numeric not null check (cant > 0),
   mes text not null check (mes ~ '^\d{4}-\d{2}$'),
   quien text not null default 'j',
+  precio numeric check (precio is null or precio > 0),
   created_at timestamptz not null default now()
 );
+alter table public.lotes add column if not exists precio numeric check (precio is null or precio > 0);
 
 -- Cotizaciones por ticker y mes (cierre de mes; el mes actual = último precio)
 create table if not exists public.cotiz (
