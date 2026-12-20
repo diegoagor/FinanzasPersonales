@@ -89,10 +89,11 @@ const PAL=['#5AA9FF','#7B8FB8','#F5A35C','#4CC38A','#C38AE8','#E8C35A','#5AD1D1'
 const PPAL=['#5AA9FF','#F5A35C','#4CC38A','#C38AE8','#E8C35A','#5AD1D1'];
 const colorOf=q=>{if(q==='j'||!q)return'#8B95A7';const i=users().findIndex(u=>u.id===q);return PPAL[(i<0?0:i)%PPAL.length]};
 const links=()=>cfg.vinculos&&typeof cfg.vinculos==='object'?cfg.vinculos:{};
+const defWho=()=>me()||activos()[0]?.id||'j';
 const me=()=>{const v=links()[user?.id];return v&&users().some(u=>u.id===v&&!u.baja)?v:null};
 const tag=q=>`<span class="tag" style="--c:${colorOf(q)}">${esc(who(q))}</span>`;
 function whoChips(id,v,noJ){const h=$(id);h.value=v||'';const box=document.querySelector(`.who[data-for="${id}"]`);if(!box)return;
-  const l=activos().map(u=>u.id);if(v&&v!=='j'&&!l.includes(v))l.push(v);if(!noJ)l.push('j');
+  const l=activos().map(u=>u.id);if(v&&v!=='j'&&!l.includes(v))l.push(v);if(v==='j'&&!noJ)l.push('j');
   box.innerHTML=l.map(k=>`<button type="button" role="radio" aria-checked="${k===v}" data-v="${esc(k)}" style="--c:${colorOf(k)}"><i></i>${esc(who(k))}${k===me()&&id!=='me-who'?' <small>vos</small>':''}</button>`).join('')}
 
 /* ---------- avisos y pestañas ---------- */
@@ -123,8 +124,8 @@ function render(){
   const mi=me();
   $('av').textContent=mi?who(mi).trim().charAt(0).toUpperCase():'?';document.querySelector('.me').style.setProperty('--c',colorOf(mi));
   $('hme').innerHTML=mi?`Sesión de <b>${esc(who(mi))}</b>`:esc(user?.email||'');
-  if(!editing)whoChips('quien',$('quien').value||mi||'j');
-  whoChips('p-who',$('p-who').value||mi||'j');
+  if(!editing)whoChips('quien',($('quien').value&&$('quien').value!=='j'?$('quien').value:'')||defWho());
+  if(!lEdit)whoChips('p-who',($('p-who').value&&$('p-who').value!=='j'?$('p-who').value:'')||defWho());
   renderIam();
   {const mi=me();let w='';try{w=localStorage.getItem('vista_'+HID)||''}catch(e){}vista=mi&&w==='yo'?mi:null;
    $('vseg').classList.toggle('hide',!mi);if(mi){$('vyo').textContent='Míos ('+who(mi)+')';$('vseg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='yo')===!!vista))}
@@ -211,7 +212,7 @@ const CATS=['Viaje','Casa','Auto','Salud','Regalos','Ocio','Imprevistos','Otros'
 let mFilt='todo';
 /* Aportes planificados del mes para la persona de la sesión (y los en conjunto), con los que ya se registraron. */
 function pendientes(ym){
-  const mi=me(),ps=plans().map((p,i)=>({...p,i,amt:planIn(p,ym)})).filter(p=>p.amt>0&&(!mi||p.quien===mi||(p.quien||'j')==='j'));
+  const mi=me(),ps=plans().map((p,i)=>({...p,i,amt:planIn(p,ym)})).filter(p=>p.amt>0&&(!mi||p.quien===mi));
   const used=new Set();
   return ps.map(p=>{const m=movs.find(x=>!used.has(x.id)&&x.tipo==='aporte'&&ymOf(x)===ym&&(x.quien||'j')===(p.quien||'j')&&((p.nombre&&x.nota===p.nombre)||Math.abs(num(x.monto)-p.amt)<0.5));if(m)used.add(m.id);return {...p,done:m||null}});
 }
@@ -221,11 +222,11 @@ function renderPend(){
   const qq=P.filter(p=>!p.done);
   $('metaq').innerHTML=!editing&&qq.length&&sel<=CM?`<span class="mq-l">Según la meta:</span>`+qq.map(p=>`<button type="button" data-mq="${p.i}">${esc(p.nombre||'Aporte')} <b>${esc(fmt(p.amt))}</b></button>`).join(''):'';
   if(sel>CM){el.classList.add('hide');return}
-  if(!P.length){el.classList.remove('hide');el.innerHTML=`<div class="ch" style="margin-bottom:2px"><h2>Registrar rápido</h2></div><div class="note" style="margin:0">${plans().length?`No hay aportes planificados para ${esc(lab(sel).split(' ')[0].toLowerCase())}${mi?` de ${esc(who(mi))} ni en conjunto`:''}.`:'Todavía no hay aportes planificados.'} Cargalos en <a href="#metas">Metas</a> (sueldo, bono…) y acá vas a poder registrarlos en un toque.</div>`;return}
+  if(!P.length){el.classList.remove('hide');el.innerHTML=`<div class="ch" style="margin-bottom:2px"><h2>Registrar rápido</h2></div><div class="note" style="margin:0">${plans().length?`No hay aportes planificados de ${mi?esc(who(mi)):'nadie'} para ${esc(lab(sel).split(' ')[0].toLowerCase())}.`:'Todavía no hay aportes planificados.'} Cargalos en <a href="#metas">Metas</a> (sueldo, bono…) y acá vas a poder registrarlos en un toque.</div>`;return}
   el.classList.remove('hide');
   const left=P.filter(p=>!p.done),tot=left.reduce((a,p)=>a+p.amt,0);
   el.innerHTML=`<div class="ch" style="margin-bottom:2px"><h2>Para registrar en ${esc(lab(sel).split(' ')[0].toLowerCase())}</h2><span class="mut" style="font-size:11px">${left.length?`${left.length} de ${P.length} · ${esc(fmt(tot))}`:'todo registrado ✓'}</span></div>
-    <div class="note" style="margin:0 0 4px">Según los aportes planificados en <a href="#metas">Metas</a>${mi?` de ${esc(who(mi))} y los en conjunto`:''}.</div>
+    <div class="note" style="margin:0 0 4px">Tus aportes planificados en <a href="#metas">Metas</a>${mi?` (${esc(who(mi))})`:''}. Cada uno registra lo suyo; el total del hogar es la suma.</div>
     ${P.map(p=>`<div class="pd ${p.done?'done':''}"><div class="sp"><b>${esc(p.nombre||FREQ[p.frec]||'Aporte')}</b><span>${tag(p.quien)} · ${esc(FREQ[p.frec]||'')}</span></div><b class="pa">+${esc(fmt(p.amt))}</b>${p.done?'<span class="okc">✓ registrado</span>':`<button type="button" class="btn2 pk" data-pq="${p.i}">✓ Registrar</button><button type="button" class="lk" data-pe="${p.i}">Otro monto</button>`}</div>`).join('')}`;
 }
 function mAlert(){
@@ -393,7 +394,7 @@ function renderMetas(){
   $('g-leg').innerHTML=per.map(o=>`<span style="--c:${o.c}">${esc(who(o.k))} ${esc(fmt(o.v))}/año</span>`).join('');
   const P=plans();
   $('g-count').textContent=`Aportes periódicos · ${P.length}`;
-  $('plans').innerHTML=P.length?P.map((p,i)=>{const yr=yearOf([p]);return `<button type="button" class="rowb" data-g="${i}"><span><span class="t">${esc(p.nombre||FREQ[p.frec]||'Meta')}</span><br><span class="s">${tag(p.quien)} · ${esc(FREQ[p.frec]||p.frec)}${ancText(p)?' · '+esc(ancText(p)):''}</span></span><span class="r"><b>${esc(fmt(num(p.monto)))}</b><small>${esc(fmt(yr))}/año</small></span><i>›</i></button>`}).join(''):'<div class="empty" style="border-top:1px solid var(--row)">Agregá los aportes que piensan hacer: sueldo, bonos, aguinaldo…</div>';
+  $('plans').innerHTML=P.length?P.map((p,i)=>{const yr=yearOf([p]);return `<button type="button" class="rowb" data-g="${i}"><span><span class="t">${esc(p.nombre||FREQ[p.frec]||'Meta')}</span><br><span class="s">${tag(p.quien)}${(p.quien||'j')==='j'?' <span class="neg">· asignalo a una persona</span>':''} · ${esc(FREQ[p.frec]||p.frec)}${ancText(p)?' · '+esc(ancText(p)):''}</span></span><span class="r"><b>${esc(fmt(num(p.monto)))}</b><small>${esc(fmt(yr))}/año</small></span><i>›</i></button>`}).join(''):'<div class="empty" style="border-top:1px solid var(--row)">Agregá los aportes que piensan hacer: sueldo, bonos, aguinaldo…</div>';
   if(document.activeElement!==$('c-saldo'))$('c-saldo').value=cfg.saldo?nf(num(cfg.saldo),2):'';
   if(document.activeElement!==$('c-cur'))$('c-cur').value=cur();
 }
@@ -561,7 +562,7 @@ $('form').addEventListener('input',mPrev);$('form').addEventListener('change',mP
 document.querySelectorAll('input[name=tipo]').forEach(r=>r.addEventListener('change',saveLabel));
 const drawCats=v=>{$('cat').value=v||'';$('cats').innerHTML=CATS.map(c=>`<button type="button" class="${c===v?'on':''}" data-cat="${c}">${c}</button>`).join('')};
 drawCats('');$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(b)drawCats($('cat').value===b.dataset.cat?'':b.dataset.cat)});
-function resetForm(){editing=null;$('ty-inv').classList.add('hide');if($('t-invertir').checked)$('t-aporte').checked=true;$('monto').value='';$('nota').value='';drawCats('');whoChips('quien',me()||'j');$('cancel').classList.add('hide');$('fh').textContent='Registrar un movimiento';saveLabel()}
+function resetForm(){editing=null;$('ty-inv').classList.add('hide');if($('t-invertir').checked)$('t-aporte').checked=true;$('monto').value='';$('nota').value='';drawCats('');whoChips('quien',defWho());$('cancel').classList.add('hide');$('fh').textContent='Registrar un movimiento';saveLabel()}
 const fillQuien=v=>whoChips('quien',v);
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){$('monto').value=nf(num($('monto').value)+ +b.dataset.a,2);mPrev()}});
 $('mclr').onclick=()=>{$('monto').value='';$('monto').focus()};
@@ -644,7 +645,7 @@ $('p-mes').addEventListener('change',()=>{const v=pEst();if(!pTotTouched&&v)$('p
 $('p-tot').addEventListener('input',()=>{pTotTouched=true});
 document.querySelectorAll('input[name=p-src]').forEach(r=>r.addEventListener('change',pEst));
 let lEdit=null;
-const pReset=()=>{lEdit=null;$('p-tk').value='';$('p-q').value='';$('p-px').value='';$('p-tot').value='';pTotTouched=false;document.querySelector('input[name=p-src][value=ahorro]').checked=true;pEst();$('psave').textContent='Guardar compra';$('pform').classList.add('hide');$('padd').textContent='+ Registrar compra'};
+const pReset=()=>{lEdit=null;whoChips('p-who',defWho());$('p-tk').value='';$('p-q').value='';$('p-px').value='';$('p-tot').value='';pTotTouched=false;document.querySelector('input[name=p-src][value=ahorro]').checked=true;pEst();$('psave').textContent='Guardar compra';$('pform').classList.add('hide');$('padd').textContent='+ Registrar compra'};
 $('padd').onclick=()=>{if(lEdit||!$('pform').classList.contains('hide')){pReset();return}$('pform').classList.remove('hide');$('padd').textContent='Cancelar';$('p-tk').focus()};
 $('pcancel').onclick=pReset;
 $('pform').addEventListener('submit',async e=>{
@@ -730,7 +731,7 @@ $('secform').addEventListener('submit',async e=>{
 function ancOpts(f,v){const l=ANC[f];$('g-ancl').classList.toggle('hide',!l);$('g-anc').innerHTML=(l||[]).map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join('');if(l)$('g-anc').value=String(v||STEP[f])}
 function openGoal(i){
   gEdit=i;const p=i==null?{nombre:'',quien:'j',monto:'',frec:'mensual'}:plans()[i];
-  $('g-name').value=p.nombre||'';whoChips('g-who',i==null?(me()||'j'):(p.quien||'j'));
+  $('g-name').value=p.nombre||'';whoChips('g-who',i==null?defWho():(p.quien||'j'));
   $('g-amt').value=num(p.monto)?nf(num(p.monto),2):'';$('g-frec').value=FREQ[p.frec]?p.frec:'mensual';ancOpts($('g-frec').value,p.ancla);
   $('g-del').classList.toggle('hide',i==null);$('gform').classList.remove('hide');$('g-name').focus();
 }
